@@ -28,6 +28,12 @@
   .clase small { display:block; font-weight:400; font-size:.62rem; color:var(--muted); margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .clase.sel { background:var(--accent); border-color:var(--accent); color:#111; }
   .clase.sel small { color:#333; }
+  .clase .cu { font-weight:500; font-size:.66rem; color:#9ad06b; }
+  .clase .cu.poco { color:#ffb454; }
+  .clase.llena { opacity:.45; cursor:not-allowed; }
+  .clase.llena .cu { color:var(--danger); font-weight:600; }
+  .clase.sel .cu { color:#222; }
+  .nota { font-size:.78rem; color:var(--muted); margin:2px 0 10px; line-height:1.4; }
   .barra { position:fixed; left:0; right:0; bottom:0; background:var(--surface); border-top:1px solid var(--border); padding:10px 14px calc(10px + env(safe-area-inset-bottom)); }
   .barra-in { max-width:640px; margin:0 auto; display:flex; align-items:center; gap:12px; }
   .prog { flex:1; font-size:.8rem; color:var(--muted); line-height:1.3; }
@@ -56,26 +62,47 @@ const DIAS = ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const DIAS_L = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let cfg = { titulo: 'Elige tus clases de Pilates', mensaje: '', max_elecciones: 3, abierta: true };
-let horarios = [], sel = new Set(), nombre = '', telefono = '', enviando = false, aviso = '';
+let cfg = { titulo: 'Elige tus clases de Pilates', mensaje: '', max_elecciones: 3, cupo_max: 8, abierta: true };
+let horarios = [], cupos = {}, propias = new Set(), sel = new Set(), nombre = '', telefono = '', enviando = false, aviso = '';
 try { nombre = localStorage.getItem('pil-nombre') || ''; telefono = localStorage.getItem('pil-tel') || ''; } catch (e) {}
 
 function centro(ico, h, p) { $('app').innerHTML = `<div class="centro"><div class="ico">${ico}</div><h2>${h}</h2><p>${p}</p></div>`; }
 
 async function cargar() {
   try {
-    const [c, h] = await Promise.all([
+    const [c, h, q] = await Promise.all([
       supabaseClient.from('pil_config').select('*').eq('id', 1).maybeSingle(),
-      supabaseClient.from('pil_horarios').select('*').order('hora')
+      supabaseClient.from('pil_horarios').select('*').order('hora'),
+      supabaseClient.rpc('pil_cupos')
     ]);
-    if (c.error || h.error) throw (c.error || h.error);
+    if (c.error || h.error || q.error) throw (c.error || h.error || q.error);
     if (c.data) cfg = c.data;
-    horarios = h.data || [];
+    horarios = h.data || []; fijarCupos(q.data);
   } catch (e) { return centro('⚠️', 'Sin conexión', 'No se pudo cargar. Revisa tu internet y vuelve a abrir el link.'); }
   $('tit').textContent = cfg.titulo; $('msg').textContent = cfg.mensaje || '';
   if (!cfg.abierta) return centro('🔒', 'Encuesta cerrada', 'Gracias por tu interés. Pronto te avisamos los horarios definitivos.');
   if (!horarios.length) return centro('🗓️', 'Aún no hay clases', 'Vuelve a abrir este link en unos minutos.');
   pintar();
+  if (!cargar.t) cargar.t = setInterval(refrescarCupos, 15000);   // los cupos se actualizan solos
+}
+function fijarCupos(rows) { cupos = {}; (rows || []).forEach(r => cupos[r.id] = r.n); }
+// cupos libres de una clase (tu propia respuesta anterior no ocupa cupo)
+const libres = id => Math.max(0, (cfg.cupo_max || 8) - (cupos[id] || 0) + (propias.has(id) ? 1 : 0));
+function cuTxt(id) { const n = libres(id); return n === 0 ? 'Llena' : n === 1 ? '1 cupo' : n + ' cupos'; }
+function chipHtml(h) { const n = libres(h.id); return `${h.hora}${h.nota ? `<small>${esc(h.nota)}</small>` : ''}<small class="cu${n && n <= 2 ? ' poco' : ''}">${cuTxt(h.id)}</small>`; }
+function actualizarChips() {
+  document.querySelectorAll('.clase').forEach(b => {
+    const h = horarios.find(x => x.id === b.dataset.id); if (!h) return;
+    const llena = libres(h.id) === 0;
+    if (llena && sel.has(h.id)) sel.delete(h.id);
+    b.classList.toggle('llena', llena); b.classList.toggle('sel', sel.has(h.id)); b.innerHTML = chipHtml(h);
+  });
+  if ($('prog')) barra();
+}
+async function refrescarCupos() {
+  if (enviando || !$('app').querySelector('.cal')) return;
+  const { data, error } = await supabaseClient.rpc('pil_cupos'); if (error) return;
+  fijarCupos(data); actualizarChips();
 }
 
 function pintar() {
@@ -84,13 +111,13 @@ function pintar() {
   const horas = [...new Set(horarios.map(h => h.hora))].sort();   // una fila por horario
   const cols = dias.map(d => `<h3>${DIAS[d]}</h3>`).join('') + horas.map(hr => dias.map(d => {
     const h = horarios.find(x => x.dia === d && x.hora === hr);
-    return h ? `<button class="clase${sel.has(h.id) ? ' sel' : ''}" data-id="${h.id}">${h.hora}${h.nota ? `<small>${esc(h.nota)}</small>` : ''}</button>` : '<div></div>';
+    return h ? `<button class="clase${sel.has(h.id) ? ' sel' : ''}${libres(h.id) === 0 ? ' llena' : ''}" data-id="${h.id}">${chipHtml(h)}</button>` : '<div></div>';
   }).join('')).join('');
   $('app').innerHTML = `${aviso ? `<div class="aviso">${aviso}</div>` : ''}
     <div class="paso"><b>1.</b> Tu nombre</div>
     <input id="nom" placeholder="Nombre y apellido" autocomplete="name" maxlength="80" value="${esc(nombre)}">
     <input id="tel" placeholder="WhatsApp (opcional)" inputmode="tel" autocomplete="tel" maxlength="30" value="${esc(telefono)}">
-    <div class="paso" style="margin-top:14px"><b>2.</b> Elige tus clases<small>${max === 1 ? 'puedes elegir 1' : `puedes elegir hasta ${max}`}, toca de nuevo para quitar</small></div>
+    <div class="paso" style="margin-top:14px"><b>2.</b> Elige tus clases</div><p class="nota">${max === 1 ? 'Selecciona <b>1 clase</b> por semana.' : `Selecciona <b>de 1 a ${max} clases</b> por semana, según tu plan.`} Toca de nuevo para quitar. Cada clase tiene <b>máximo ${cfg.cupo_max} cupos</b>.</p>
     <div class="cal" style="grid-template-columns:repeat(${dias.length},minmax(0,1fr))">${cols}</div>
     <div class="barra"><div class="barra-in"><div class="prog" id="prog"></div><button class="btn" id="enviar">Enviar</button></div></div>`;
   $('nom').oninput = e => { nombre = e.target.value; barra(); };
@@ -104,6 +131,7 @@ function alternar(b) {
   const id = b.dataset.id;
   if (sel.has(id)) sel.delete(id);
   else {
+    if (libres(id) === 0) { aviso = 'Esa clase ya no tiene cupos. Elige otra.'; return refrescarAviso(); }
     if (sel.size >= cfg.max_elecciones) { aviso = `Ya elegiste ${cfg.max_elecciones}. Toca una elegida para quitarla y cambiar.`; return refrescarAviso(); }
     sel.add(id);
   }
@@ -123,9 +151,20 @@ async function enviar() {
   if (enviando) return;
   enviando = true; barra(); $('enviar').textContent = 'Enviando…';
   const elecciones = horarios.filter(h => sel.has(h.id)).sort((a, b) => a.dia - b.dia || a.hora.localeCompare(b.hora)).map(h => ({ id: h.id, dia: h.dia, hora: h.hora }));
-  const { error } = await supabaseClient.from('pil_respuestas').insert({ nombre: nombre.trim(), telefono: telefono.trim(), elecciones });
+  const { data: r, error } = await supabaseClient.rpc('pil_responder', { nom: nombre.trim(), tel: telefono.trim(), ids: elecciones.map(e => e.id) });
   enviando = false;
-  if (error) { aviso = 'No se pudo enviar. Revisa tu internet e inténtalo de nuevo.'; pintar(); return; }
+  if (error || !r) { aviso = 'No se pudo enviar. Revisa tu internet e inténtalo de nuevo.'; pintar(); return; }
+  if (!r.ok) {
+    const { data: q } = await supabaseClient.rpc('pil_cupos'); fijarCupos(q);
+    if (r.error === 'llena') {
+      const nom = (r.llenas || []).map(i => horarios.find(h => h.id === i)).filter(Boolean).map(h => `${DIAS_L[h.dia]} ${h.hora}`).join(', ');
+      (r.llenas || []).forEach(i => sel.delete(i)); aviso = `Se llenó mientras elegías: ${nom}. Elige otra clase y envía de nuevo.`;
+    } else if (r.error === 'cerrada') { return centro('🔒', 'Encuesta cerrada', 'Gracias por tu interés.'); }
+    else if (r.error === 'quitada') { aviso = 'Alguna clase ya no está disponible. Actualizamos la lista.'; return cargar(); }
+    else aviso = 'No se pudo enviar. Revisa los datos e inténtalo de nuevo.';
+    pintar(); return;
+  }
+  propias = new Set(elecciones.map(e => e.id));
   try { localStorage.setItem('pil-nombre', nombre.trim()); localStorage.setItem('pil-tel', telefono.trim()); } catch (e) {}
   $('app').innerHTML = `<div class="centro"><div class="ico">✅</div><h2>¡Gracias, ${esc(nombre.trim().split(' ')[0])}!</h2>
     <p>Recibimos tus preferencias:</p><div class="resumen">${elecciones.map(e => `<div>${DIAS_L[e.dia]} · ${e.hora}</div>`).join('')}</div>

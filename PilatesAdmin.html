@@ -89,7 +89,7 @@ const DIAS_L = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sába
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
-let clave = '', tab = 'resumen', cfg = { titulo: '', mensaje: '', max_elecciones: 3, minimo: 4, abierta: true }, horarios = [], respuestas = [], timer = null;
+let clave = '', tab = 'resumen', cfg = { titulo: '', mensaje: '', max_elecciones: 3, minimo: 4, cupo_max: 8, abierta: true }, horarios = [], respuestas = [], timer = null;
 
 function toast(t) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2400); }
 const fmtF = iso => new Date(iso).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
@@ -159,10 +159,10 @@ function vResumen() {
   const idsActivos = new Set(horarios.map(h => h.id));
   $('main').innerHTML = `
   <div class="kpis"><div class="kpi"><b>${cl.length}</b><span>clientas respondieron</span></div><div class="kpi"><b>${horarios.length}</b><span>clases ofrecidas</span></div>
-    <div class="kpi"><b>${top ? top.n : 0}</b><span>${top ? 'más pedida: ' + slotTxt(top) : 'sin respuestas aún'}</span></div><div class="kpi"><b>${abren}</b><span>clases con ${min}+ clientas (se llenan)</span></div></div>
-  <div class="card"><h2>Calendario de interés <small>cantidad de clientas por clase · borde verde = llega al mínimo de ${min}</small></h2>
-    ${semana(h => { const n = v[h.id].length; return `<div class="slot ${n >= min ? 'ok' : ''} ${n ? '' : 'z'}"><span class="v">${n}</span><span class="h">${h.hora}</span>${h.nota ? `<span class="n">${esc(h.nota)}</span>` : ''}${n ? `<span class="nm">${v[h.id].map(esc).join(', ')}</span>` : ''}</div>`; })}</div>
-  <div class="card"><h2>Ranking de clases</h2>${rank.length ? `<div class="scroll"><table><thead><tr><th>Clase</th><th>Clientas</th><th></th><th>Nombres</th><th></th></tr></thead><tbody>${rank.map(r => `<tr><td><b>${DIAS_L[r.dia]} ${r.hora}</b>${r.nota ? `<br><span class="mute">${esc(r.nota)}</span>` : ''}</td><td><b>${r.n}</b></td><td style="width:20%"><div class="barra"><i style="width:${r.n / max * 100}%"></i></div></td><td class="mute">${r.nombres.map(esc).join(', ') || '–'}</td><td>${r.n >= min ? '<span class="tag ok">Se llena</span>' : `<span class="tag">Faltan ${min - r.n}</span>`}</td></tr>`).join('')}</tbody></table></div>` : '<div class="vacio">Sin clases.</div>'}</div>
+    <div class="kpi"><b>${top ? top.n : 0}</b><span>${top ? 'más pedida: ' + slotTxt(top) : 'sin respuestas aún'}</span></div><div class="kpi"><b>${abren}</b><span>clases con ${min}+ clientas (se abren)</span></div></div>
+  <div class="card"><h2>Calendario de interés <small>cantidad de clientas por clase · n/${cfg.cupo_max} cupos · borde verde = llega al mínimo de ${min}</small></h2>
+    ${semana(h => { const n = v[h.id].length; return `<div class="slot ${n >= min ? 'ok' : ''} ${n ? '' : 'z'}"><span class="v">${n}/${cfg.cupo_max}</span><span class="h">${h.hora}</span>${h.nota ? `<span class="n">${esc(h.nota)}</span>` : ''}${n ? `<span class="nm">${v[h.id].map(esc).join(', ')}</span>` : ''}</div>`; })}</div>
+  <div class="card"><h2>Ranking de clases</h2>${rank.length ? `<div class="scroll"><table><thead><tr><th>Clase</th><th>Clientas</th><th></th><th>Nombres</th><th></th></tr></thead><tbody>${rank.map(r => `<tr><td><b>${DIAS_L[r.dia]} ${r.hora}</b>${r.nota ? `<br><span class="mute">${esc(r.nota)}</span>` : ''}</td><td><b>${r.n}</b><span class="mute">/${cfg.cupo_max}</span></td><td style="width:20%"><div class="barra"><i style="width:${r.n / max * 100}%"></i></div></td><td class="mute">${r.nombres.map(esc).join(', ') || '–'}</td><td>${r.n >= cfg.cupo_max ? '<span class="tag ok">Llena</span>' : r.n >= min ? '<span class="tag ok">Se abre</span>' : `<span class="tag">Faltan ${min - r.n}</span>`}</td></tr>`).join('')}</tbody></table></div>` : '<div class="vacio">Sin clases.</div>'}</div>
   <div class="card"><div class="row" style="align-items:center"><h2 style="flex:1 1 auto;margin:0">Registro de clientas <small>${cl.length} (última respuesta de cada una)</small></h2><button class="btn sec sm" id="csv" style="flex:0 0 auto" ${cl.length ? '' : 'disabled'}>Descargar Excel (CSV)</button></div>
     ${cl.length ? `<div class="scroll" style="margin-top:8px"><table><thead><tr><th>Nombre</th><th>WhatsApp</th><th>Clases elegidas</th><th>Respondió</th><th></th></tr></thead><tbody>${cl.map(c => `<tr><td><b>${esc(c.nombre)}</b>${c.veces > 1 ? `<br><span class="mute">cambió su respuesta ${c.veces - 1} ${c.veces === 2 ? 'vez' : 'veces'}</span>` : ''}</td><td>${c.telefono ? `<a style="color:var(--accent)" target="_blank" href="https://wa.me/${esc(c.telefono.replace(/\D/g, ''))}">${esc(c.telefono)}</a>` : '<span class="mute">–</span>'}</td><td class="chips">${(c.elecciones || []).map(e => `<span class="${idsActivos.has(e.id) ? '' : 'off'}" title="${idsActivos.has(e.id) ? '' : 'Esta clase ya no está disponible'}">${slotTxt(e)}</span>`).join('')}</td><td class="mute">${fmtF(c.creado)}</td><td><button class="btn del sm" data-delc="${c.ids.join(',')}" data-nom="${esc(c.nombre)}">Quitar</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="vacio">Todavía nadie respondió. Envía el link desde la pestaña "Link para clientas".</div>'}</div>`;
   $('csv') && ($('csv').onclick = descargarCSV);
@@ -183,7 +183,7 @@ function vHorarios() {
     <p class="err" id="herr"></p></div>
   <div class="card"><div class="row" style="align-items:center"><h2 style="flex:1 1 auto;margin:0">Clases disponibles <small>${horarios.length} · toca ✕ para quitar</small></h2>
     <button class="btn del sm" id="hpocas" style="flex:0 0 auto" ${pocas.length && horarios.length > pocas.length ? '' : 'disabled'}>Quitar las que no llegan a ${cfg.minimo} (${horarios.length > pocas.length ? pocas.length : 0})</button></div>
-    <div style="margin-top:10px">${semana(h => `<div class="slot"><button class="x" data-delh="${h.id}" title="Quitar">✕</button><span class="h">${h.hora}</span><span class="n">${v[h.id].length} ${v[h.id].length === 1 ? 'clienta' : 'clientas'}${h.nota ? ' · ' + esc(h.nota) : ''}</span></div>`)}</div></div>`;
+    <div style="margin-top:10px">${semana(h => `<div class="slot"><button class="x" data-delh="${h.id}" title="Quitar">✕</button><span class="h">${h.hora}</span><span class="n">${v[h.id].length}/${cfg.cupo_max} ${v[h.id].length === 1 ? 'clienta' : 'clientas'}${h.nota ? ' · ' + esc(h.nota) : ''}</span></div>`)}</div></div>`;
   $('hadd').onclick = async () => {
     const dias = [...document.querySelectorAll('#dsel input:checked')].map(i => +i.value), nota = $('hn').value.trim();
     const horas = $('hh').value.split(/[,\s]+/).filter(Boolean).map(t => { const m = t.match(/^(\d{1,2})(?::|\.)?(\d{2})?$/); return m && +m[1] < 24 && +(m[2] || 0) < 60 ? String(+m[1]).padStart(2, '0') + ':' + (m[2] || '00') : null; });
@@ -212,7 +212,7 @@ function vLink() {
 }
 function guardarCfg(c, ok) {
   const n = { ...cfg, ...c };
-  return rpc('pil_config_guardar', { t: n.titulo, m: n.mensaje, mx: +n.max_elecciones, mn: +n.minimo, ab: !!n.abierta }, ok);
+  return rpc('pil_config_guardar', { t: n.titulo, m: n.mensaje, mx: +n.max_elecciones, mn: +n.minimo, ab: !!n.abierta, cm: +n.cupo_max || 8 }, ok);
 }
 
 function vAjustes() {
@@ -220,10 +220,11 @@ function vAjustes() {
     <label class="f">Título que ve la clienta<input id="at" maxlength="60" value="${esc(cfg.titulo)}"></label>
     <label class="f">Mensaje<textarea id="am" rows="2" maxlength="160">${esc(cfg.mensaje)}</textarea></label>
     <div class="row"><label class="f">Clases que puede elegir cada clienta<select id="ax">${[1, 2, 3].map(n => `<option value="${n}" ${cfg.max_elecciones === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
-    <label class="f">Mínimo de clientas para abrir una clase<input id="an" type="number" min="1" value="${cfg.minimo}"></label></div>
+    <label class="f">Mínimo de clientas para abrir una clase<input id="an" type="number" min="1" value="${cfg.minimo}"></label>
+    <label class="f">Cupos máximos por clase<input id="ac" type="number" min="1" max="100" value="${cfg.cupo_max}"></label></div>
     <div><button class="btn" id="as">Guardar</button></div></div></div>
   <div class="card"><h2>Cambiar clave</h2><div class="row"><label class="f">Clave actual<input type="password" id="k0"></label><label class="f">Clave nueva (mín. 4)<input type="password" id="k1"></label><button class="btn" id="kb" style="flex:0 0 auto">Cambiar</button></div><p class="err" id="ke"></p></div>`;
-  $('as').onclick = () => guardarCfg({ titulo: $('at').value.trim() || 'Elige tus clases de Pilates', mensaje: $('am').value.trim(), max_elecciones: +$('ax').value, minimo: Math.max(1, +$('an').value || 1) }, 'Ajustes guardados');
+  $('as').onclick = () => guardarCfg({ titulo: $('at').value.trim() || 'Elige tus clases de Pilates', mensaje: $('am').value.trim(), max_elecciones: +$('ax').value, minimo: Math.max(1, +$('an').value || 1), cupo_max: Math.max(1, Math.min(100, +$('ac').value || 8)) }, 'Ajustes guardados');
   $('kb').onclick = async () => {
     const a = $('k0').value, n = $('k1').value; if (!a || n.length < 4) return $('ke').textContent = 'Completa ambas; la nueva debe tener al menos 4 caracteres.';
     const { data, error } = await supabaseClient.rpc('pil_cambiar_clave', { actual: a, nueva: n });
