@@ -23,8 +23,8 @@
   input { width:100%; background:var(--surface); border:1px solid var(--border); color:var(--text); border-radius:12px; padding:13px 12px; font:inherit; font-size:1rem; margin-bottom:10px; }
   input:focus { outline:none; border-color:var(--accent); }
   .cal { display:grid; gap:6px; margin-bottom:8px; }
-  .dia h3 { font-family:'Bebas Neue',sans-serif; letter-spacing:1px; font-weight:400; font-size:1.05rem; text-align:center; color:var(--accent); background:var(--surface); border-radius:8px; padding:5px 0; margin-bottom:6px; }
-  .clase { display:block; width:100%; background:var(--surface); border:1.5px solid var(--border); color:var(--text); border-radius:10px; padding:11px 2px; margin-bottom:6px; font:inherit; font-size:.9rem; font-weight:600; cursor:pointer; text-align:center; line-height:1.15; }
+  .cal h3 { margin:0; font-family:'Bebas Neue',sans-serif; letter-spacing:1px; font-weight:400; font-size:1.05rem; text-align:center; color:var(--accent); background:var(--surface); border-radius:8px; padding:5px 0; }
+  .clase { display:block; width:100%; background:var(--surface); border:1.5px solid var(--border); color:var(--text); border-radius:10px; padding:11px 2px; font:inherit; font-size:.9rem; font-weight:600; cursor:pointer; text-align:center; line-height:1.15; }
   .clase small { display:block; font-weight:400; font-size:.62rem; color:var(--muted); margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .clase.sel { background:var(--accent); border-color:var(--accent); color:#111; }
   .clase.sel small { color:#333; }
@@ -81,8 +81,11 @@ async function cargar() {
 function pintar() {
   const dias = [...new Set(horarios.map(h => h.dia))].sort((a, b) => a - b);
   const max = cfg.max_elecciones;
-  const cols = dias.map(d => `<div class="dia"><h3>${DIAS[d]}</h3>${horarios.filter(h => h.dia === d).sort((a, b) => a.hora.localeCompare(b.hora)).map(h =>
-    `<button class="clase${sel.has(h.id) ? ' sel' : ''}" data-id="${h.id}">${h.hora}${h.nota ? `<small>${esc(h.nota)}</small>` : ''}</button>`).join('')}</div>`).join('');
+  const horas = [...new Set(horarios.map(h => h.hora))].sort();   // una fila por horario
+  const cols = dias.map(d => `<h3>${DIAS[d]}</h3>`).join('') + horas.map(hr => dias.map(d => {
+    const h = horarios.find(x => x.dia === d && x.hora === hr);
+    return h ? `<button class="clase${sel.has(h.id) ? ' sel' : ''}" data-id="${h.id}">${h.hora}${h.nota ? `<small>${esc(h.nota)}</small>` : ''}</button>` : '<div></div>';
+  }).join('')).join('');
   $('app').innerHTML = `${aviso ? `<div class="aviso">${aviso}</div>` : ''}
     <div class="paso"><b>1.</b> Tu nombre</div>
     <input id="nom" placeholder="Nombre y apellido" autocomplete="name" maxlength="80" value="${esc(nombre)}">

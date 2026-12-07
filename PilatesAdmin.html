@@ -41,7 +41,8 @@
   .dias label:has(input:checked) { background:var(--accent); color:#111; border-color:var(--accent); font-weight:600; }
   .sem { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; overflow-x:auto; }
   @media (max-width:720px) { .sem { grid-template-columns:repeat(7,minmax(92px,1fr)); } }
-  .col h3 { font-family:'Bebas Neue',sans-serif; font-weight:400; letter-spacing:1px; text-align:center; color:var(--accent); background:var(--surface2); border-radius:8px; padding:4px 0; margin-bottom:6px; font-size:1rem; }
+  .sem h3 { margin:0; font-family:'Bebas Neue',sans-serif; font-weight:400; letter-spacing:1px; text-align:center; color:var(--accent); background:var(--surface2); border-radius:8px; padding:4px 0; font-size:1rem; }
+  .sem > .slot { margin-bottom:0; height:100%; }
   .slot { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:7px 8px; margin-bottom:6px; font-size:.85rem; position:relative; }
   .slot .h { font-family:'DM Mono',monospace; font-weight:500; }
   .slot .n { color:var(--muted); font-size:.7rem; display:block; }
@@ -147,7 +148,8 @@ function pintar() { ({ resumen: vResumen, horarios: vHorarios, link: vLink, ajus
 function semana(fn) {
   const dias = [1, 2, 3, 4, 5, 6, 7].filter(d => horarios.some(h => h.dia === d));
   if (!dias.length) return '<div class="vacio">Aún no hay clases. Agrégalas en la pestaña Horarios.</div>';
-  return `<div class="sem" style="grid-template-columns:repeat(${dias.length},minmax(${dias.length > 4 ? 96 : 120}px,1fr))">${dias.map(d => `<div class="col"><h3>${DIAS[d]}</h3>${horarios.filter(h => h.dia === d).sort((a, b) => a.hora.localeCompare(b.hora)).map(fn).join('')}</div>`).join('')}</div>`;
+  const horas = [...new Set(horarios.map(h => h.hora))].sort();   // una fila por horario: las del mismo horario quedan alineadas
+  return `<div class="sem" style="grid-template-columns:repeat(${dias.length},minmax(${dias.length > 4 ? 96 : 120}px,1fr))">${dias.map(d => `<h3>${DIAS[d]}</h3>`).join('')}${horas.map(hr => dias.map(d => { const h = horarios.find(x => x.dia === d && x.hora === hr); return h ? fn(h) : '<div></div>'; }).join('')).join('')}</div>`;
 }
 
 function vResumen() {
