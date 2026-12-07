@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>PilatesTrack · Administrador</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root { --bg:#0f0f0f; --surface:#181818; --surface2:#222; --border:#2a2a2a; --accent:#e8ff47; --text:#f0f0f0; --muted:#8a8a8a; --danger:#ff4444; --ok:#4caf50; }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; }
+  header { background:var(--surface); border-bottom:2px solid var(--accent); padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  header h1 { font-family:'Bebas Neue',sans-serif; font-size:1.9rem; letter-spacing:3px; color:var(--accent); line-height:1; }
+  header small { color:var(--muted); font-size:.78rem; }
+  nav { display:flex; gap:4px; padding:10px 12px 0; overflow-x:auto; border-bottom:1px solid var(--border); background:var(--surface); }
+  nav button { background:none; border:none; color:var(--muted); font:inherit; font-weight:600; padding:10px 14px; cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap; }
+  nav button.on { color:var(--accent); border-bottom-color:var(--accent); }
+  main { max-width:1000px; margin:0 auto; padding:16px 12px 60px; }
+  h2 { font-family:'Bebas Neue',sans-serif; font-weight:400; letter-spacing:1.5px; font-size:1.5rem; margin:4px 0 10px; }
+  h2 small { font-family:'DM Sans',sans-serif; letter-spacing:0; font-size:.8rem; color:var(--muted); margin-left:8px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:14px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin-bottom:14px; }
+  .kpi { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:12px 14px; }
+  .kpi b { display:block; font-family:'Bebas Neue',sans-serif; font-weight:400; font-size:2rem; color:var(--accent); letter-spacing:1px; line-height:1.1; }
+  .kpi span { font-size:.78rem; color:var(--muted); }
+  .btn { background:var(--accent); color:#111; border:none; border-radius:10px; padding:10px 16px; font:inherit; font-weight:600; font-size:.9rem; cursor:pointer; }
+  .btn.sec { background:var(--surface2); color:var(--text); border:1px solid var(--border); }
+  .btn.del { background:transparent; color:var(--danger); border:1px solid #4a2222; }
+  .btn.sm { padding:5px 10px; font-size:.78rem; }
+  .btn:disabled { opacity:.5; }
+  input, select, textarea { background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:10px; padding:10px 12px; font:inherit; font-size:.92rem; width:100%; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--accent); }
+  label.f { display:grid; gap:5px; font-size:.8rem; color:var(--muted); }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:end; }
+  .row > * { flex:1 1 140px; }
+  .dias { display:flex; gap:6px; flex-wrap:wrap; }
+  .dias label { flex:0 0 auto; background:var(--surface2); border:1.5px solid var(--border); border-radius:10px; padding:8px 12px; cursor:pointer; font-size:.88rem; user-select:none; }
+  .dias input { display:none; }
+  .dias label:has(input:checked) { background:var(--accent); color:#111; border-color:var(--accent); font-weight:600; }
+  .sem { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; overflow-x:auto; }
+  @media (max-width:720px) { .sem { grid-template-columns:repeat(7,minmax(92px,1fr)); } }
+  .col h3 { font-family:'Bebas Neue',sans-serif; font-weight:400; letter-spacing:1px; text-align:center; color:var(--accent); background:var(--surface2); border-radius:8px; padding:4px 0; margin-bottom:6px; font-size:1rem; }
+  .slot { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:7px 8px; margin-bottom:6px; font-size:.85rem; position:relative; }
+  .slot .h { font-family:'DM Mono',monospace; font-weight:500; }
+  .slot .n { color:var(--muted); font-size:.7rem; display:block; }
+  .slot .x { position:absolute; top:3px; right:3px; background:none; border:none; color:var(--muted); cursor:pointer; font-size:.95rem; padding:2px 5px; }
+  .slot .x:hover { color:var(--danger); }
+  .slot.ok { border-color:var(--accent); background:rgba(232,255,71,.10); }
+  .slot .v { float:right; background:var(--accent); color:#111; border-radius:99px; font-weight:700; font-size:.72rem; padding:1px 7px; }
+  .slot.z .v { background:var(--border); color:var(--muted); }
+  .slot .nm { display:block; font-size:.68rem; color:#c9c9c9; margin-top:4px; line-height:1.3; word-break:break-word; }
+  table { width:100%; border-collapse:collapse; font-size:.88rem; }
+  th { text-align:left; color:var(--muted); font-weight:500; font-size:.75rem; padding:6px 8px; border-bottom:1px solid var(--border); }
+  td { padding:8px; border-bottom:1px solid var(--border); vertical-align:top; }
+  .scroll { overflow-x:auto; }
+  .barra { height:8px; background:var(--surface2); border-radius:4px; min-width:70px; overflow:hidden; }
+  .barra i { display:block; height:100%; background:var(--accent); }
+  .tag { display:inline-block; font-size:.72rem; border-radius:99px; padding:2px 9px; border:1px solid var(--border); color:var(--muted); white-space:nowrap; }
+  .tag.ok { background:var(--accent); color:#111; border-color:var(--accent); font-weight:600; }
+  .chips span { display:inline-block; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:2px 8px; margin:0 4px 4px 0; font-size:.8rem; }
+  .chips span.off { opacity:.45; text-decoration:line-through; }
+  .mute { color:var(--muted); font-size:.85rem; }
+  .err { color:var(--danger); font-size:.85rem; margin-top:6px; min-height:1em; }
+  .link { font-family:'DM Mono',monospace; font-size:.85rem; word-break:break-all; background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin:8px 0; }
+  .gate { position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:20px; z-index:50; }
+  .gate form { width:min(360px,100%); background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:22px; display:grid; gap:12px; }
+  .toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:var(--accent); color:#111; font-weight:600; padding:10px 18px; border-radius:99px; display:none; z-index:60; }
+  .vacio { text-align:center; color:var(--muted); padding:22px 10px; }
+</style>
+</head>
+<body>
+<div class="gate" id="gate"><form id="gf"><h1 style="font-family:'Bebas Neue';letter-spacing:3px;color:var(--accent);font-weight:400;font-size:2rem">PilatesTrack</h1>
+  <p class="mute">Panel del administrador. Escribe la clave.</p>
+  <input type="password" id="gp" placeholder="Clave" autocomplete="current-password"><button class="btn" id="gb">Entrar</button><p class="err" id="ge"></p></form></div>
+<header><div><h1>PilatesTrack</h1><small>Encuesta de horarios</small></div><button class="btn sec sm" id="reload">↻ Actualizar</button></header>
+<nav id="nav"><button data-t="resumen" class="on">Resumen</button><button data-t="horarios">Horarios</button><button data-t="link">Link para clientas</button><button data-t="ajustes">Ajustes</button></nav>
+<main id="main"></main>
+<div class="toast" id="toast"></div>
+<script>
+const SUPABASE_URL = 'https://wyyvgomzrfjcqbdpfbyu.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind5eXZnb216cmZqY3FiZHBmYnl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1NzAzMzQsImV4cCI6MjEwMDE0NjMzNH0.spUP4vOXSpXnDR9QH9KrDX8sHNqvVf9LC1tsAjcUZOI';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const DIAS = ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+const DIAS_L = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+let clave = '', tab = 'resumen', cfg = { titulo: '', mensaje: '', max_elecciones: 3, minimo: 4, abierta: true }, horarios = [], respuestas = [], timer = null;
+
+function toast(t) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 2400); }
+const fmtF = iso => new Date(iso).toLocaleString('es-CL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+const slotTxt = s => `${DIAS[s.dia]} ${s.hora}`;
+
+/* ---------- acceso ---------- */
+async function probarClave(p) { const { data, error } = await supabaseClient.rpc('pil_clave_ok', { p }); if (error) throw error; return !!data; }
+$('gf').addEventListener('submit', async e => {
+  e.preventDefault(); const p = $('gp').value; if (!p) return;
+  $('gb').disabled = true; $('ge').textContent = 'Verificando…';
+  try { if (!(await probarClave(p))) { $('ge').textContent = 'Clave incorrecta.'; return; } entrar(p); }
+  catch (x) { $('ge').textContent = 'No se pudo verificar. Revisa tu conexión y que hayas ejecutado el SQL.'; }
+  finally { $('gb').disabled = false; }
+});
+function entrar(p) { clave = p; try { sessionStorage.setItem('pil-k', p); } catch (e) {} $('gate').style.display = 'none'; cargar(); clearInterval(timer); timer = setInterval(() => { if (document.visibilityState === 'visible' && tab === 'resumen') cargar(true); }, 30000); }
+(async () => { let k = ''; try { k = sessionStorage.getItem('pil-k') || ''; } catch (e) {} if (k) { try { if (await probarClave(k)) return entrar(k); } catch (e) {} } $('gp').focus(); })();
+
+/* ---------- datos ---------- */
+async function cargar(silencioso) {
+  try {
+    const [c, h, r] = await Promise.all([
+      supabaseClient.from('pil_config').select('*').eq('id', 1).maybeSingle(),
+      supabaseClient.from('pil_horarios').select('*').order('hora'),
+      supabaseClient.rpc('pil_leer_respuestas', { p: clave })
+    ]);
+    if (c.error || h.error || r.error) throw (c.error || h.error || r.error);
+    if (c.data) cfg = c.data; horarios = h.data || []; respuestas = r.data || [];
+    pintar();
+  } catch (e) { if (!silencioso) toast('No se pudo cargar. Revisa tu conexión.'); }
+}
+async function rpc(fn, args, ok) {
+  const { data, error } = await supabaseClient.rpc(fn, { p: clave, ...args });
+  if (error) { toast('No se pudo guardar. Intenta de nuevo.'); throw error; }
+  if (ok) toast(ok); await cargar(true); return data;
+}
+// Última respuesta de cada clienta (si responde de nuevo, vale la más reciente).
+function clientas() {
+  const m = new Map();
+  [...respuestas].sort((a, b) => new Date(a.creado) - new Date(b.creado)).forEach(r => {
+    const k = norm(r.nombre), prev = m.get(k);
+    m.set(k, { ...r, ids: [...(prev?.ids || []), r.id], veces: (prev?.veces || 0) + 1 });
+  });
+  return [...m.values()].sort((a, b) => new Date(b.creado) - new Date(a.creado));
+}
+function votos() {
+  const v = {}; horarios.forEach(h => v[h.id] = []);
+  clientas().forEach(c => (c.elecciones || []).forEach(e => { if (v[e.id]) v[e.id].push(c.nombre); }));
+  return v;
+}
+
+/* ---------- vistas ---------- */
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => { tab = b.dataset.t; document.querySelectorAll('#nav button').forEach(x => x.classList.toggle('on', x === b)); pintar(); if (tab === 'resumen' || tab === 'horarios') cargar(true); });
+$('reload').onclick = () => cargar();
+function pintar() { ({ resumen: vResumen, horarios: vHorarios, link: vLink, ajustes: vAjustes })[tab](); }
+
+function semana(fn) {
+  const dias = [1, 2, 3, 4, 5, 6, 7].filter(d => horarios.some(h => h.dia === d));
+  if (!dias.length) return '<div class="vacio">Aún no hay clases. Agrégalas en la pestaña Horarios.</div>';
+  return `<div class="sem" style="grid-template-columns:repeat(${dias.length},minmax(${dias.length > 4 ? 96 : 120}px,1fr))">${dias.map(d => `<div class="col"><h3>${DIAS[d]}</h3>${horarios.filter(h => h.dia === d).sort((a, b) => a.hora.localeCompare(b.hora)).map(fn).join('')}</div>`).join('')}</div>`;
+}
+
+function vResumen() {
+  const cl = clientas(), v = votos(), min = cfg.minimo;
+  const rank = horarios.map(h => ({ ...h, n: v[h.id].length, nombres: v[h.id] })).sort((a, b) => b.n - a.n || a.dia - b.dia || a.hora.localeCompare(b.hora));
+  const top = rank[0] && rank[0].n ? rank[0] : null, abren = rank.filter(r => r.n >= min).length, max = Math.max(1, ...rank.map(r => r.n));
+  const idsActivos = new Set(horarios.map(h => h.id));
+  $('main').innerHTML = `
+  <div class="kpis"><div class="kpi"><b>${cl.length}</b><span>clientas respondieron</span></div><div class="kpi"><b>${horarios.length}</b><span>clases ofrecidas</span></div>
+    <div class="kpi"><b>${top ? top.n : 0}</b><span>${top ? 'más pedida: ' + slotTxt(top) : 'sin respuestas aún'}</span></div><div class="kpi"><b>${abren}</b><span>clases con ${min}+ clientas (se llenan)</span></div></div>
+  <div class="card"><h2>Calendario de interés <small>cantidad de clientas por clase · borde verde = llega al mínimo de ${min}</small></h2>
+    ${semana(h => { const n = v[h.id].length; return `<div class="slot ${n >= min ? 'ok' : ''} ${n ? '' : 'z'}"><span class="v">${n}</span><span class="h">${h.hora}</span>${h.nota ? `<span class="n">${esc(h.nota)}</span>` : ''}${n ? `<span class="nm">${v[h.id].map(esc).join(', ')}</span>` : ''}</div>`; })}</div>
+  <div class="card"><h2>Ranking de clases</h2>${rank.length ? `<div class="scroll"><table><thead><tr><th>Clase</th><th>Clientas</th><th></th><th>Nombres</th><th></th></tr></thead><tbody>${rank.map(r => `<tr><td><b>${DIAS_L[r.dia]} ${r.hora}</b>${r.nota ? `<br><span class="mute">${esc(r.nota)}</span>` : ''}</td><td><b>${r.n}</b></td><td style="width:20%"><div class="barra"><i style="width:${r.n / max * 100}%"></i></div></td><td class="mute">${r.nombres.map(esc).join(', ') || '–'}</td><td>${r.n >= min ? '<span class="tag ok">Se llena</span>' : `<span class="tag">Faltan ${min - r.n}</span>`}</td></tr>`).join('')}</tbody></table></div>` : '<div class="vacio">Sin clases.</div>'}</div>
+  <div class="card"><div class="row" style="align-items:center"><h2 style="flex:1 1 auto;margin:0">Registro de clientas <small>${cl.length} (última respuesta de cada una)</small></h2><button class="btn sec sm" id="csv" style="flex:0 0 auto" ${cl.length ? '' : 'disabled'}>Descargar Excel (CSV)</button></div>
+    ${cl.length ? `<div class="scroll" style="margin-top:8px"><table><thead><tr><th>Nombre</th><th>WhatsApp</th><th>Clases elegidas</th><th>Respondió</th><th></th></tr></thead><tbody>${cl.map(c => `<tr><td><b>${esc(c.nombre)}</b>${c.veces > 1 ? `<br><span class="mute">cambió su respuesta ${c.veces - 1} ${c.veces === 2 ? 'vez' : 'veces'}</span>` : ''}</td><td>${c.telefono ? `<a style="color:var(--accent)" target="_blank" href="https://wa.me/${esc(c.telefono.replace(/\D/g, ''))}">${esc(c.telefono)}</a>` : '<span class="mute">–</span>'}</td><td class="chips">${(c.elecciones || []).map(e => `<span class="${idsActivos.has(e.id) ? '' : 'off'}" title="${idsActivos.has(e.id) ? '' : 'Esta clase ya no está disponible'}">${slotTxt(e)}</span>`).join('')}</td><td class="mute">${fmtF(c.creado)}</td><td><button class="btn del sm" data-delc="${c.ids.join(',')}" data-nom="${esc(c.nombre)}">Quitar</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="vacio">Todavía nadie respondió. Envía el link desde la pestaña "Link para clientas".</div>'}</div>`;
+  $('csv') && ($('csv').onclick = descargarCSV);
+  document.querySelectorAll('[data-delc]').forEach(b => b.onclick = async () => { if (confirm(`¿Quitar a ${b.dataset.nom} del registro?`)) await rpc('pil_respuestas_borrar', { ids: b.dataset.delc.split(',') }, 'Clienta quitada'); });
+}
+function descargarCSV() {
+  const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"';
+  const lines = [['Nombre', 'WhatsApp', 'Clases elegidas', 'Fecha respuesta'].map(q).join(';'), ...clientas().map(c => [c.nombre, c.telefono, (c.elecciones || []).map(slotTxt).join(' | '), fmtF(c.creado)].map(q).join(';'))];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })); a.download = 'pilates_respuestas.csv'; a.click();
+}
+
+function vHorarios() {
+  const v = votos(), pocas = horarios.filter(h => v[h.id].length < cfg.minimo);
+  $('main').innerHTML = `
+  <div class="card"><h2>Agregar clases <small>las clientas solo ven lo que agregues aquí</small></h2>
+    <div class="dias" id="dsel">${[1, 2, 3, 4, 5, 6, 7].map(d => `<label><input type="checkbox" value="${d}">${DIAS_L[d]}</label>`).join('')}</div>
+    <div class="row" style="margin-top:10px"><label class="f">Hora(s) (puedes agregar varias separadas por coma)<input id="hh" placeholder="09:00, 18:30" inputmode="text"></label><label class="f">Nota (opcional)<input id="hn" placeholder="Ej: Mat, Reformer" maxlength="30"></label><button class="btn" id="hadd" style="flex:0 0 auto">Agregar</button></div>
+    <p class="err" id="herr"></p></div>
+  <div class="card"><div class="row" style="align-items:center"><h2 style="flex:1 1 auto;margin:0">Clases disponibles <small>${horarios.length} · toca ✕ para quitar</small></h2>
+    <button class="btn del sm" id="hpocas" style="flex:0 0 auto" ${pocas.length && horarios.length > pocas.length ? '' : 'disabled'}>Quitar las que no llegan a ${cfg.minimo} (${horarios.length > pocas.length ? pocas.length : 0})</button></div>
+    <div style="margin-top:10px">${semana(h => `<div class="slot"><button class="x" data-delh="${h.id}" title="Quitar">✕</button><span class="h">${h.hora}</span><span class="n">${v[h.id].length} ${v[h.id].length === 1 ? 'clienta' : 'clientas'}${h.nota ? ' · ' + esc(h.nota) : ''}</span></div>`)}</div></div>`;
+  $('hadd').onclick = async () => {
+    const dias = [...document.querySelectorAll('#dsel input:checked')].map(i => +i.value), nota = $('hn').value.trim();
+    const horas = $('hh').value.split(/[,\s]+/).filter(Boolean).map(t => { const m = t.match(/^(\d{1,2})(?::|\.)?(\d{2})?$/); return m && +m[1] < 24 && +(m[2] || 0) < 60 ? String(+m[1]).padStart(2, '0') + ':' + (m[2] || '00') : null; });
+    if (!dias.length) return $('herr').textContent = 'Marca al menos un día.';
+    if (!horas.length || horas.includes(null)) return $('herr').textContent = 'Escribe horas válidas, por ejemplo 09:00 o 18:30.';
+    $('herr').textContent = '';
+    await rpc('pil_horarios_agregar', { filas: dias.flatMap(d => horas.map(hora => ({ dia: d, hora, nota }))) }, 'Clases agregadas');
+  };
+  document.querySelectorAll('[data-delh]').forEach(b => b.onclick = async () => {
+    const h = horarios.find(x => x.id === b.dataset.delh), n = v[h.id].length;
+    if (!n || confirm(`${slotTxt(h)} tiene ${n} ${n === 1 ? 'clienta' : 'clientas'}. ¿Quitarla igual? Sus respuestas se conservan en el registro.`)) await rpc('pil_horarios_borrar', { ids: [h.id] }, 'Clase quitada');
+  });
+  $('hpocas').onclick = async () => { if (confirm(`¿Quitar ${pocas.length} clases que no llegan a ${cfg.minimo} clientas? Los registros de las clientas se conservan.`)) await rpc('pil_horarios_borrar', { ids: pocas.map(h => h.id) }, 'Clases quitadas'); };
+}
+
+function urlCliente() { return new URL('pilates.html', location.href.split('#')[0].split('?')[0]).href; }
+function vLink() {
+  const u = urlCliente(), txt = `Hola! 💪 Elige las clases de Pilates en que te gustaría venir (hasta ${cfg.max_elecciones}). Toma 1 minuto: ${u}`;
+  $('main').innerHTML = `<div class="card"><h2>Link para enviar a las clientas</h2><p class="mute">Cópialo y pégalo en WhatsApp, o usa el botón para abrir WhatsApp con el mensaje listo.</p>
+    <div class="link" id="lk">${esc(u)}</div>
+    <div class="row" style="margin-top:6px"><button class="btn" id="cp" style="flex:0 0 auto">Copiar link</button><a class="btn sec" style="flex:0 0 auto;text-decoration:none;text-align:center" target="_blank" href="https://wa.me/?text=${encodeURIComponent(txt)}">Enviar por WhatsApp</a><a class="btn sec" style="flex:0 0 auto;text-decoration:none;text-align:center" target="_blank" href="${esc(u)}">Ver como clienta</a></div></div>
+  <div class="card"><h2>Estado de la encuesta</h2><p class="mute" style="margin-bottom:10px">${cfg.abierta ? 'Abierta: las clientas pueden responder.' : 'Cerrada: el link muestra "Encuesta cerrada".'}</p>
+    <button class="btn ${cfg.abierta ? 'del' : ''}" id="tg">${cfg.abierta ? 'Cerrar encuesta' : 'Abrir encuesta'}</button></div>`;
+  $('cp').onclick = async () => { try { await navigator.clipboard.writeText(u); toast('Link copiado'); } catch (e) { const r = document.createRange(); r.selectNodeContents($('lk')); getSelection().removeAllRanges(); getSelection().addRange(r); toast('Selecciónalo y cópialo (Ctrl+C)'); } };
+  $('tg').onclick = async () => { await guardarCfg({ abierta: !cfg.abierta }, cfg.abierta ? 'Encuesta cerrada' : 'Encuesta abierta'); };
+}
+function guardarCfg(c, ok) {
+  const n = { ...cfg, ...c };
+  return rpc('pil_config_guardar', { t: n.titulo, m: n.mensaje, mx: +n.max_elecciones, mn: +n.minimo, ab: !!n.abierta }, ok);
+}
+
+function vAjustes() {
+  $('main').innerHTML = `<div class="card"><h2>Textos y reglas</h2><div style="display:grid;gap:10px">
+    <label class="f">Título que ve la clienta<input id="at" maxlength="60" value="${esc(cfg.titulo)}"></label>
+    <label class="f">Mensaje<textarea id="am" rows="2" maxlength="160">${esc(cfg.mensaje)}</textarea></label>
+    <div class="row"><label class="f">Clases que puede elegir cada clienta<select id="ax">${[1, 2, 3].map(n => `<option value="${n}" ${cfg.max_elecciones === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <label class="f">Mínimo de clientas para abrir una clase<input id="an" type="number" min="1" value="${cfg.minimo}"></label></div>
+    <div><button class="btn" id="as">Guardar</button></div></div></div>
+  <div class="card"><h2>Cambiar clave</h2><div class="row"><label class="f">Clave actual<input type="password" id="k0"></label><label class="f">Clave nueva (mín. 4)<input type="password" id="k1"></label><button class="btn" id="kb" style="flex:0 0 auto">Cambiar</button></div><p class="err" id="ke"></p></div>`;
+  $('as').onclick = () => guardarCfg({ titulo: $('at').value.trim() || 'Elige tus clases de Pilates', mensaje: $('am').value.trim(), max_elecciones: +$('ax').value, minimo: Math.max(1, +$('an').value || 1) }, 'Ajustes guardados');
+  $('kb').onclick = async () => {
+    const a = $('k0').value, n = $('k1').value; if (!a || n.length < 4) return $('ke').textContent = 'Completa ambas; la nueva debe tener al menos 4 caracteres.';
+    const { data, error } = await supabaseClient.rpc('pil_cambiar_clave', { actual: a, nueva: n });
+    if (error) return $('ke').textContent = 'No se pudo cambiar.'; if (!data) return $('ke').textContent = 'La clave actual es incorrecta.';
+    clave = n; try { sessionStorage.setItem('pil-k', n); } catch (e) {} $('k0').value = $('k1').value = ''; $('ke').textContent = ''; toast('Clave cambiada');
+  };
+}
+</script>
+</body>
+</html>

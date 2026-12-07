@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Elige tus clases de Pilates">
+<meta property="og:description" content="Marca en el calendario las clases en que te gustaría venir. Toma menos de 1 minuto.">
+<title>Elige tus clases de Pilates</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root { --bg:#0f0f0f; --surface:#181818; --surface2:#222; --border:#2a2a2a; --accent:#e8ff47; --text:#f0f0f0; --muted:#8a8a8a; --danger:#ff4444; }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; }
+  header { background:var(--surface); border-bottom:2px solid var(--accent); padding:14px 16px; text-align:center; }
+  header h1 { font-family:'Bebas Neue',sans-serif; font-size:2rem; letter-spacing:3px; color:var(--accent); line-height:1; }
+  header p { font-size:.8rem; color:var(--muted); margin-top:5px; line-height:1.35; }
+  .wrap { max-width:640px; margin:0 auto; padding:18px 12px 120px; }
+  .paso { font-family:'Bebas Neue',sans-serif; letter-spacing:1.5px; font-size:1.25rem; margin:6px 0 10px; }
+  .paso b { color:var(--accent); font-weight:400; }
+  .paso small { font-family:'DM Sans',sans-serif; letter-spacing:0; font-size:.78rem; color:var(--muted); margin-left:6px; }
+  input { width:100%; background:var(--surface); border:1px solid var(--border); color:var(--text); border-radius:12px; padding:13px 12px; font:inherit; font-size:1rem; margin-bottom:10px; }
+  input:focus { outline:none; border-color:var(--accent); }
+  .cal { display:grid; gap:6px; margin-bottom:8px; }
+  .dia h3 { font-family:'Bebas Neue',sans-serif; letter-spacing:1px; font-weight:400; font-size:1.05rem; text-align:center; color:var(--accent); background:var(--surface); border-radius:8px; padding:5px 0; margin-bottom:6px; }
+  .clase { display:block; width:100%; background:var(--surface); border:1.5px solid var(--border); color:var(--text); border-radius:10px; padding:11px 2px; margin-bottom:6px; font:inherit; font-size:.9rem; font-weight:600; cursor:pointer; text-align:center; line-height:1.15; }
+  .clase small { display:block; font-weight:400; font-size:.62rem; color:var(--muted); margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .clase.sel { background:var(--accent); border-color:var(--accent); color:#111; }
+  .clase.sel small { color:#333; }
+  .barra { position:fixed; left:0; right:0; bottom:0; background:var(--surface); border-top:1px solid var(--border); padding:10px 14px calc(10px + env(safe-area-inset-bottom)); }
+  .barra-in { max-width:640px; margin:0 auto; display:flex; align-items:center; gap:12px; }
+  .prog { flex:1; font-size:.8rem; color:var(--muted); line-height:1.3; }
+  .prog b { color:var(--text); }
+  .btn { background:var(--accent); color:#111; border:none; border-radius:12px; padding:13px 22px; font:inherit; font-weight:600; font-size:.95rem; cursor:pointer; }
+  .btn:disabled { opacity:.45; }
+  .btn-sec { background:var(--surface2); color:var(--text); border:1px solid var(--border); }
+  .aviso { background:rgba(255,68,68,.12); border:1px solid var(--danger); color:#ffb3b3; padding:10px 12px; border-radius:10px; font-size:.85rem; margin-bottom:14px; }
+  .centro { text-align:center; padding:50px 10px; }
+  .centro .ico { font-size:3.2rem; margin-bottom:14px; }
+  .centro h2 { font-family:'Bebas Neue',sans-serif; font-size:2.2rem; letter-spacing:2px; color:var(--accent); margin-bottom:8px; }
+  .centro p { color:var(--muted); font-size:.95rem; margin-bottom:18px; line-height:1.5; }
+  .resumen { display:inline-block; text-align:left; background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:10px 16px; margin-bottom:22px; }
+  .resumen div { padding:3px 0; font-weight:500; }
+</style>
+</head>
+<body>
+<header><h1 id="tit">Elige tus clases</h1><p id="msg"></p></header>
+<div class="wrap" id="app"><div class="centro"><p>Cargando…</p></div></div>
+<script>
+const SUPABASE_URL = 'https://wyyvgomzrfjcqbdpfbyu.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind5eXZnb216cmZqY3FiZHBmYnl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1NzAzMzQsImV4cCI6MjEwMDE0NjMzNH0.spUP4vOXSpXnDR9QH9KrDX8sHNqvVf9LC1tsAjcUZOI';
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const DIAS = ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+const DIAS_L = ['', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cfg = { titulo: 'Elige tus clases de Pilates', mensaje: '', max_elecciones: 3, abierta: true };
+let horarios = [], sel = new Set(), nombre = '', telefono = '', enviando = false, aviso = '';
+try { nombre = localStorage.getItem('pil-nombre') || ''; telefono = localStorage.getItem('pil-tel') || ''; } catch (e) {}
+
+function centro(ico, h, p) { $('app').innerHTML = `<div class="centro"><div class="ico">${ico}</div><h2>${h}</h2><p>${p}</p></div>`; }
+
+async function cargar() {
+  try {
+    const [c, h] = await Promise.all([
+      supabaseClient.from('pil_config').select('*').eq('id', 1).maybeSingle(),
+      supabaseClient.from('pil_horarios').select('*').order('hora')
+    ]);
+    if (c.error || h.error) throw (c.error || h.error);
+    if (c.data) cfg = c.data;
+    horarios = h.data || [];
+  } catch (e) { return centro('⚠️', 'Sin conexión', 'No se pudo cargar. Revisa tu internet y vuelve a abrir el link.'); }
+  $('tit').textContent = cfg.titulo; $('msg').textContent = cfg.mensaje || '';
+  if (!cfg.abierta) return centro('🔒', 'Encuesta cerrada', 'Gracias por tu interés. Pronto te avisamos los horarios definitivos.');
+  if (!horarios.length) return centro('🗓️', 'Aún no hay clases', 'Vuelve a abrir este link en unos minutos.');
+  pintar();
+}
+
+function pintar() {
+  const dias = [...new Set(horarios.map(h => h.dia))].sort((a, b) => a - b);
+  const max = cfg.max_elecciones;
+  const cols = dias.map(d => `<div class="dia"><h3>${DIAS[d]}</h3>${horarios.filter(h => h.dia === d).sort((a, b) => a.hora.localeCompare(b.hora)).map(h =>
+    `<button class="clase${sel.has(h.id) ? ' sel' : ''}" data-id="${h.id}">${h.hora}${h.nota ? `<small>${esc(h.nota)}</small>` : ''}</button>`).join('')}</div>`).join('');
+  $('app').innerHTML = `${aviso ? `<div class="aviso">${aviso}</div>` : ''}
+    <div class="paso"><b>1.</b> Tu nombre</div>
+    <input id="nom" placeholder="Nombre y apellido" autocomplete="name" maxlength="80" value="${esc(nombre)}">
+    <input id="tel" placeholder="WhatsApp (opcional)" inputmode="tel" autocomplete="tel" maxlength="30" value="${esc(telefono)}">
+    <div class="paso" style="margin-top:14px"><b>2.</b> Elige tus clases<small>${max === 1 ? 'puedes elegir 1' : `puedes elegir hasta ${max}`}, toca de nuevo para quitar</small></div>
+    <div class="cal" style="grid-template-columns:repeat(${dias.length},minmax(0,1fr))">${cols}</div>
+    <div class="barra"><div class="barra-in"><div class="prog" id="prog"></div><button class="btn" id="enviar">Enviar</button></div></div>`;
+  $('nom').oninput = e => { nombre = e.target.value; barra(); };
+  $('tel').oninput = e => { telefono = e.target.value; };
+  document.querySelectorAll('.clase').forEach(b => b.onclick = () => alternar(b));
+  $('enviar').onclick = enviar;
+  barra();
+}
+
+function alternar(b) {
+  const id = b.dataset.id;
+  if (sel.has(id)) sel.delete(id);
+  else {
+    if (sel.size >= cfg.max_elecciones) { aviso = `Ya elegiste ${cfg.max_elecciones}. Toca una elegida para quitarla y cambiar.`; return refrescarAviso(); }
+    sel.add(id);
+  }
+  aviso = ''; refrescarAviso(); b.classList.toggle('sel', sel.has(id)); barra();
+}
+function refrescarAviso() {
+  const a = document.querySelector('.aviso'); if (a) a.remove();
+  if (aviso) { const d = document.createElement('div'); d.className = 'aviso'; d.textContent = aviso; $('app').prepend(d); }
+}
+function barra() {
+  const n = sel.size, max = cfg.max_elecciones;
+  $('prog').innerHTML = `Elegiste <b>${n} de ${max}</b>${nombre.trim().length < 2 ? '<br>Falta tu nombre' : n < 1 ? '<br>Elige al menos 1 clase' : ''}`;
+  $('enviar').disabled = enviando || n < 1 || nombre.trim().length < 2;
+}
+
+async function enviar() {
+  if (enviando) return;
+  enviando = true; barra(); $('enviar').textContent = 'Enviando…';
+  const elecciones = horarios.filter(h => sel.has(h.id)).sort((a, b) => a.dia - b.dia || a.hora.localeCompare(b.hora)).map(h => ({ id: h.id, dia: h.dia, hora: h.hora }));
+  const { error } = await supabaseClient.from('pil_respuestas').insert({ nombre: nombre.trim(), telefono: telefono.trim(), elecciones });
+  enviando = false;
+  if (error) { aviso = 'No se pudo enviar. Revisa tu internet e inténtalo de nuevo.'; pintar(); return; }
+  try { localStorage.setItem('pil-nombre', nombre.trim()); localStorage.setItem('pil-tel', telefono.trim()); } catch (e) {}
+  $('app').innerHTML = `<div class="centro"><div class="ico">✅</div><h2>¡Gracias, ${esc(nombre.trim().split(' ')[0])}!</h2>
+    <p>Recibimos tus preferencias:</p><div class="resumen">${elecciones.map(e => `<div>${DIAS_L[e.dia]} · ${e.hora}</div>`).join('')}</div>
+    <p>Te avisaremos cuando estén definidos los horarios.</p><button class="btn btn-sec" id="otra">Cambiar mi respuesta</button></div>`;
+  $('otra').onclick = () => { aviso = 'Tu nueva respuesta reemplazará a la anterior.'; pintar(); };
+}
+cargar();
+</script>
+</body>
+</html>
