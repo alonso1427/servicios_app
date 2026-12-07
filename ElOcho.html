@@ -9,9 +9,6 @@
    Esta app usa sus propias tablas (eo_docs, eo_admins) y su carpeta de fotos (eo-fotos). */
 window.EO_CONFIG = {
   SUPABASE_URL: "https://wyyvgomzrfjcqbdpfbyu.supabase.co",
-  /* Correo del dueño (opcional). Si lo dejas vacío, la primera vez en cada dispositivo pide el correo una sola vez y lo recuerda;
-     después Balance solo pide la clave. Si lo escribes aquí, nunca lo pide. */
-  OWNER_EMAIL: "",
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind5eXZnb216cmZqY3FiZHBmYnl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1NzAzMzQsImV4cCI6MjEwMDE0NjMzNH0.spUP4vOXSpXnDR9QH9KrDX8sHNqvVf9LC1tsAjcUZOI"
 };
 </script>
@@ -58,14 +55,10 @@ input,select,textarea{min-height:44px;padding:8px 10px;border:1px solid var(--li
 .lcard{background:var(--bg);border-radius:16px;padding:26px;width:min(380px,100%);display:grid;gap:12px;border-top:6px solid #FFD400}
 .lcard h1{font-size:26px}.lcard label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
 </style>
-<div class="login on" id="login"><form class="lcard" id="lf"><h1>Control El Ocho</h1><p class="mute" style="margin:0" id="lMsg">Ingresa con tu correo y contraseña.</p>
-  <label>Correo<input type="email" id="lE" autocomplete="username" required></label>
-  <label>Contraseña<input type="password" id="lP" autocomplete="current-password" required></label>
-  <button class="btn pri" id="lBtn">Entrar</button><p class="err" id="lErr"></p></form></div>
 <header class="top band"><div class="wrap">
   <div class="row">
     <div class="ttl"><h1>Control El Ocho</h1><span class="status" id="status">Conectando…</span></div>
-    <div class="acts2"><span class="status" id="who" style="align-self:center"></span><button class="btn" id="logoutBtn" style="background:transparent;color:#fff;border-color:#555">Salir</button><button class="btn" id="addBtn" style="background:#FFD400;color:#111;border:0">+ Registrar cobro</button></div>
+    <div class="acts2"><span class="status" id="who" style="align-self:center"></span><button class="btn" id="addBtn" style="background:#FFD400;color:#111;border:0">+ Registrar cobro</button></div>
   </div>
 </div></header>
 
@@ -328,12 +321,12 @@ mark{background:var(--lime);color:#111;border-radius:3px}
 </form></div>
 <div class="ov" id="kov"><form class="dlg" id="kfrm" style="width:min(420px,100%)">
   <h3 id="kTitle">Acceso del dueño</h3><p class="mute" id="kMsg" style="margin-top:-6px"></p>
-  <div class="g2"><label class="full" id="kEw">Correo del dueño (solo esta vez)<input type="email" id="kE" autocomplete="username"></label><label class="full">Clave<input type="password" id="kP1" autocomplete="current-password"></label></div>
-  <div class="acts"><button type="button" class="btn sm" id="kOtro" style="display:none">Usar otro correo</button><span style="display:flex;gap:10px"><button type="button" class="btn" id="kCancel">Cancelar</button><button class="btn pri" id="kOk">Entrar</button></span></div>
+  <div class="g2"><label class="full">Clave<input type="password" id="kP1" autocomplete="current-password"></label></div>
+  <div class="acts"><span></span><span style="display:flex;gap:10px"><button type="button" class="btn" id="kCancel">Cancelar</button><button class="btn pri" id="kOk">Entrar</button></span></div>
   <p class="err" id="kErr"></p>
 </form></div>
 <div class="ov" id="cov"><form class="dlg" id="cfrm" style="width:min(420px,100%)">
-  <h3>Cambiar clave del dueño</h3><p class="mute" style="margin-top:-6px">Mínimo 6 caracteres. Vale para todos tus dispositivos.</p>
+  <h3>Cambiar clave del dueño</h3><p class="mute" style="margin-top:-6px">Mínimo 4 caracteres. Vale para todos los dispositivos.</p>
   <div class="g2"><label class="full">Clave actual<input type="password" id="cP0" autocomplete="current-password"></label><label class="full">Clave nueva<input type="password" id="cP1" autocomplete="new-password"></label><label class="full">Repite la clave nueva<input type="password" id="cP2" autocomplete="new-password"></label></div>
   <div class="acts"><span></span><span style="display:flex;gap:10px"><button type="button" class="btn" id="cCancel">Cancelar</button><button class="btn pri" id="cOk">Cambiar</button></span></div>
   <p class="err" id="cErr"></p>
@@ -382,21 +375,23 @@ function fakeCol(name){const arr=()=>DEMO[name];return{
     delete:async()=>{DEMO[name]=arr().filter(x=>x.id!==id);render()}}),
   add:async b=>{const id='x'+Math.random().toString(36).slice(2,10);arr().push({...b,id});render();return{id}}}}
 const CFGW=window.EO_CONFIG||{};
-let sb=null,sbA=null,mainAdmin=false;
-const WR=()=>sbA||sb;
+let sb=null,clave='';
+const WR=()=>sb;
+const PRIV=(c,i)=>c==='ventas'||(c==='config'&&i==='ventas');
 const newId=()=>(window.crypto&&crypto.randomUUID?crypto.randomUUID().replace(/-/g,'').slice(0,20):Date.now().toString(36)+Math.random().toString(36).slice(2,10));
 const errOf=e=>{const m=String(e?.message||'');return /row-level security|permission|42501/i.test(m+(e?.code||''))?{code:'invalid_argument',message:m}:{code:'unavailable',message:m}};
 function applyRow(col,id,data){if(!REAL[col])return;const arr=REAL[col],i=arr.findIndex(x=>x.id===id);let r={...(data||{}),id};
   if(col==='cheques'){r=normC(r);if(!/^\d{4}-\d{2}-\d{2}$/.test(r.fecha)){if(i>=0)arr.splice(i,1);return}}i<0?arr.push(r):arr[i]=r}
 function removeRow(col,id){if(REAL[col])REAL[col]=REAL[col].filter(x=>x.id!==id)}
 let rT=null;const soon=()=>{clearTimeout(rT);rT=setTimeout(()=>{if(!(view==='balance'&&document.activeElement?.classList?.contains('vin')))render();stat()},80)};
-async function upsertDoc(col,id,data){const clean={...data};delete clean.id;delete clean.fotoLocal;const{error}=await WR().from('eo_docs').upsert({col,id,data:clean,updated_at:new Date().toISOString()});if(error)throw errOf(error);applyRow(col,id,clean);soon()}
+async function upsertDoc(col,id,data){const clean={...data};delete clean.id;delete clean.fotoLocal;if(PRIV(col,id)){const{error}=await sb.rpc('eo_guardar',{p:clave,c:col,i:id,d:clean});if(error)throw errOf(error)}else{const{error}=await sb.from('eo_docs').upsert({col,id,data:clean,updated_at:new Date().toISOString()});if(error)throw errOf(error)}applyRow(col,id,clean);soon()}
 const C=name=>sb?{doc:id=>({set:b=>upsertDoc(name,id,b),
     update:async b=>{const cur=(REAL[name]||[]).find(x=>x.id===id);if(!cur)throw{code:'invalid_argument'};return upsertDoc(name,id,{...cur,...b})},
-    delete:async()=>{const{error,count}=await WR().from('eo_docs').delete({count:'exact'}).eq('col',name).eq('id',id);if(error)throw errOf(error);if(!count&&(REAL[name]||[]).some(x=>x.id===id))throw{code:'invalid_argument'};removeRow(name,id);soon()}}),
+    delete:async()=>{const{data:count,error}=await sb.rpc('eo_borrar',{p:clave,c:name,i:id});if(error)throw errOf(error);if(!count&&(REAL[name]||[]).some(x=>x.id===id))throw{code:'invalid_argument'};removeRow(name,id);soon()}}),
   add:async b=>{const id=newId();await upsertDoc(name,id,b);return{id}}}:null;
 async function loadAll(client){const rows=[];for(let from=0;;from+=1000){const{data,error}=await client.from('eo_docs').select('col,id,data').order('col').order('id').range(from,from+999);if(error)throw error;rows.push(...data);if(data.length<1000)break}
-  Object.keys(REAL).forEach(k=>REAL[k]=[]);rows.forEach(r=>applyRow(r.col,r.id,r.data))}
+  Object.keys(REAL).forEach(k=>REAL[k]=[]);rows.forEach(r=>applyRow(r.col,r.id,r.data));
+  if(unlocked&&clave){const{data,error}=await sb.rpc('eo_privado_leer',{p:clave});if(!error)(data||[]).forEach(r=>applyRow(r.col,r.id,r.data))}}
 function subscribe(client){client.channel('eo-docs-'+newId()).on('postgres_changes',{event:'*',schema:'public',table:'eo_docs'},p=>{if(p.eventType==='DELETE'){const o=p.old||{};if(o.col)removeRow(o.col,o.id)}else if(p.new)applyRow(p.new.col,p.new.id,p.new.data);soon()}).subscribe()}
 function stat(){const st=$('status');if(st)st.textContent=`En línea · ${REAL.cheques.length} cobros`}
 
@@ -602,38 +597,29 @@ $('retBox').addEventListener('toggle',()=>{try{localStorage.setItem('eo-ret',$('
 
 /* ---------- clave ---------- */
 let kCb=null;
-const ownerMail=()=>(CFGW.OWNER_EMAIL||'').trim()||(()=>{try{return localStorage.getItem('eo-owner-email')||''}catch(e){return''}})();
-function requireKey(cb,why){if(unlocked)return cb();kCb=cb;const m=ownerMail();$('kMsg').textContent=why||'';$('kE').value='';$('kP1').value='';$('kErr').textContent='';
-  $('kEw').style.display=m?'none':'';$('kOtro').style.display=m&&!(CFGW.OWNER_EMAIL||'').trim()?'':'none';$('kTitle').textContent=m?'Clave del dueño':'Acceso del dueño';
-  $('kov').classList.add('on');setTimeout(()=>(m?$('kP1'):$('kE')).focus(),30)}
-$('kOtro').onclick=()=>{try{localStorage.removeItem('eo-owner-email')}catch(e){}requireKey(kCb,$('kMsg').textContent)};
+function requireKey(cb,why){if(unlocked)return cb();kCb=cb;$('kMsg').textContent=why||'';$('kP1').value='';$('kErr').textContent='';$('kTitle').textContent='Clave del dueño';$('kov').classList.add('on');setTimeout(()=>$('kP1').focus(),30)}
 $('kCancel').onclick=()=>{$('kov').classList.remove('on');kCb=null};
-$('kfrm').addEventListener('submit',async e=>{e.preventDefault();const known=ownerMail(),email=known||$('kE').value.trim(),password=$('kP1').value;
-  if(!password)return $('kErr').textContent='Escribe la clave.';if(!email)return $('kErr').textContent='Escribe el correo del dueño (solo esta vez).';
+$('kfrm').addEventListener('submit',async e=>{e.preventDefault();const password=$('kP1').value;if(!password)return $('kErr').textContent='Escribe la clave.';
   $('kOk').disabled=true;$('kErr').textContent='Verificando…';
-  try{const c=supabase.createClient(CFGW.SUPABASE_URL,CFGW.SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:true,storageKey:'eo-dueno'}});
-    const{error}=await c.auth.signInWithPassword({email,password});if(error){$('kErr').textContent=known?'Clave incorrecta.':'Correo o clave incorrectos.';return}
-    const{data:isA}=await c.rpc('eo_is_admin');if(!isA){await c.auth.signOut();$('kErr').textContent='Ese usuario no está registrado como dueño.';return}
-    if(!known){try{localStorage.setItem('eo-owner-email',email)}catch(e){}}
-    if(mainAdmin){await c.auth.signOut()}else{sbA=c;await loadAll(sbA);subscribe(sbA)}
-    unlocked=true;$('kov').classList.remove('on');$('kErr').textContent='';const cb=kCb;kCb=null;cb&&cb();render()}
+  try{const{data:ok,error}=await sb.rpc('eo_clave_ok',{p:password});if(error){$('kErr').textContent='No se pudo verificar. Revisa tu conexión.';return}
+    if(!ok){$('kErr').textContent='Clave incorrecta.';return}
+    clave=password;unlocked=true;try{sessionStorage.setItem('eo-k',clave)}catch(_){}
+    await loadAll(sb);$('kov').classList.remove('on');$('kErr').textContent='';const cb=kCb;kCb=null;cb&&cb();render()}
   catch(err){$('kErr').textContent='No se pudo verificar. Revisa tu conexión.'}finally{$('kOk').disabled=false}});
 /* cambiar clave */
 $('chgKey').onclick=()=>{['cP0','cP1','cP2'].forEach(i=>$(i).value='');$('cErr').textContent='';$('cov').classList.add('on');setTimeout(()=>$('cP0').focus(),30)};
 $('cCancel').onclick=()=>$('cov').classList.remove('on');
 $('cfrm').addEventListener('submit',async e=>{e.preventDefault();const a=$('cP0').value,n=$('cP1').value,n2=$('cP2').value;
-  if(!a||!n)return $('cErr').textContent='Completa la clave actual y la nueva.';if(n.length<6)return $('cErr').textContent='La clave nueva debe tener al menos 6 caracteres.';
+  if(!a||!n)return $('cErr').textContent='Completa la clave actual y la nueva.';if(n.length<4)return $('cErr').textContent='La clave nueva debe tener al menos 4 caracteres.';
   if(n!==n2)return $('cErr').textContent='Las claves nuevas no coinciden.';if(n===a)return $('cErr').textContent='La clave nueva es igual a la actual.';
   $('cOk').disabled=true;$('cErr').textContent='Cambiando…';
-  try{const cl=WR(),{data:u}=await cl.auth.getUser(),email=u?.user?.email;if(!email){$('cErr').textContent='No se pudo identificar al dueño. Bloquea e ingresa de nuevo.';return}
-    const t=supabase.createClient(CFGW.SUPABASE_URL,CFGW.SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false,storageKey:'eo-dueno-chk'}});
-    const{error:e1}=await t.auth.signInWithPassword({email,password:a});if(e1){$('cErr').textContent='La clave actual es incorrecta.';return}
-    try{await t.auth.signOut()}catch(_){}
-    const{error:e2}=await cl.auth.updateUser({password:n});if(e2){$('cErr').textContent='No se pudo cambiar: '+(e2.message||'intenta de nuevo');return}
-    $('cov').classList.remove('on');toast('Clave cambiada. Úsala la próxima vez que entres a Balance.',false)}
+  try{const{data:ok,error}=await sb.rpc('eo_cambiar_clave',{actual:a,nueva:n});if(error){$('cErr').textContent='No se pudo cambiar. Revisa tu conexión.';return}
+    if(!ok){$('cErr').textContent='La clave actual es incorrecta.';return}
+    clave=n;try{sessionStorage.setItem('eo-k',clave)}catch(_){}
+    $('cov').classList.remove('on');toast('Clave cambiada. Úsala la próxima vez que entres a Balance o elimines.',false)}
   catch(err){$('cErr').textContent='No se pudo cambiar. Revisa tu conexión.'}finally{$('cOk').disabled=false}});
 $('unlockBtn').onclick=()=>requireKey(()=>render(),'Para ver Balance.');
-$('lockBtn').onclick=()=>{unlocked=false;if(sbA){try{sbA.removeAllChannels();sbA.auth.signOut()}catch(e){}sbA=null;REAL.ventas=[];REAL.config=REAL.config.filter(c=>c.id!=='ventas')}render();toast('Bloqueado: Balance, proyección y eliminar vuelven a pedir la clave del dueño',false)};
+$('lockBtn').onclick=()=>{unlocked=false;clave='';try{sessionStorage.removeItem('eo-k')}catch(e){}REAL.ventas=[];REAL.config=REAL.config.filter(c=>c.id!=='ventas');render();toast('Bloqueado: Balance, proyección y eliminar vuelven a pedir la clave',false)};
 document.addEventListener('click',e=>{if(e.target.id==='projUnlock')requireKey(()=>render(),'Para ver y editar la proyección de ventas.')});
 
 
@@ -705,7 +691,7 @@ function renderGrid(){
 $('bG').addEventListener('change',()=>{render()});
 function renderBal(){renderListas();const vn=$('bGn');if(vn)vn.textContent=ventasOn()?'':`Ventas: solo se cuentan en ${mainNeg()}. Con este filtro el resultado muestra solo pagos.`;
   const ok=demo||unlocked;$('balLock').style.display=ok?'none':'';$('balBody').style.display=ok?'':'none';
-  if(!ok){const s={hash:1};$('lockMsg').textContent=s.hash?'Escribe la clave del dueño para ver totales a pagar, ventas y ganancia o pérdida.':isOwner?'Crea una clave: protegerá Balance y la opción de eliminar datos.':'El dueño aún no crea la clave de acceso.';$('unlockBtn').textContent='Ingresar clave';$('unlockBtn').style.display=s.hash||isOwner?'':'none';return}
+  if(!ok){const s={hash:1};$('lockMsg').textContent='Escribe la clave para ver totales a pagar, ventas y ganancia o pérdida.';$('unlockBtn').textContent='Ingresar clave';$('unlockBtn').style.display=s.hash||isOwner?'':'none';return}
   $('chgKey').style.display=demo?'none':'';
   kpisBal();renderPL();if(!document.activeElement?.classList?.contains('vin'))renderGrid();
 }
@@ -814,6 +800,7 @@ $('delBtn').onclick=()=>{const r=editing;if(r)requireKey(()=>delCheque(r),'Para 
 
 let tT;function toast(t,undo=true){$('toastT').textContent=t;$('undoBtn').style.display=undo&&lastUndo?'':'none';$('toast').classList.add('on');clearTimeout(tT);tT=setTimeout(()=>$('toast').classList.remove('on'),6000)}
 $('undoBtn').onclick=async()=>{const u=lastUndo;lastUndo=null;$('toast').classList.remove('on');if(!u)return;const col=C(u.col);if(!col)return;
+  if(u.ids&&!unlocked){lastUndo=u;return requireKey(()=>$('undoBtn').onclick(),'Para deshacer (elimina los cheques recién creados).')}
   try{if(u.ids)for(const id of u.ids)await col.doc(id).delete();else await col.doc(u.id).set(u.body)}catch(e){toast('No se pudo deshacer',false)}};
 
 document.addEventListener('change',async e=>{const id=e.target.dataset?.pay;if(!id)return;const r=chqs().find(x=>x.id===id);if(!r)return;
@@ -895,8 +882,10 @@ $('rsBtn').onclick=()=>requireKey(async()=>{let j;try{j=JSON.parse(rsData||$('rs
   cols.forEach(c=>(Array.isArray(j.data[c])?j.data[c]:[]).forEach(x=>{if(!x||!x.id)return;if(c==='config'&&x.id==='seguridad')return;const d={...x};delete d.id;delete d.fotoLocal;if(c==='cheques')d.foto='';rows.push({col:c,id:String(x.id),data:d,updated_at:new Date().toISOString()})}));
   if(!rows.length){$('rsMsg').textContent='El respaldo está vacío.';return}
   $('rsBtn').disabled=true;let ok=0;
-  try{for(let i=0;i<rows.length;i+=400){const{error}=await WR().from('eo_docs').upsert(rows.slice(i,i+400));if(error)throw error;ok+=Math.min(400,rows.length-i);$('rsMsg').textContent=`Restaurando ${ok}/${rows.length}…`}
-    await loadAll(WR());render();stat();$('rsMsg').textContent=`Listo: ${ok} registros restaurados.`;$('rsTxt').value='';rsData=null;toast(`${ok} registros restaurados`,false)}
+  try{const pub=rows.filter(r=>!PRIV(r.col,r.id)),pri=rows.filter(r=>PRIV(r.col,r.id));
+    if(pri.length){const{error}=await sb.rpc('eo_guardar_lote',{p:clave,filas:pri});if(error)throw error;ok+=pri.length}
+    for(let i=0;i<pub.length;i+=400){const{error}=await sb.from('eo_docs').upsert(pub.slice(i,i+400));if(error)throw error;ok+=Math.min(400,pub.length-i);$('rsMsg').textContent=`Restaurando ${ok}/${rows.length}…`}
+    await loadAll(sb);render();stat();$('rsMsg').textContent=`Listo: ${ok} registros restaurados.`;$('rsTxt').value='';rsData=null;toast(`${ok} registros restaurados`,false)}
   catch(e){$('rsMsg').textContent=`Se detuvo en ${ok} de ${rows.length}: ${e.message||'error'}. Puedes repetirlo; no duplica.`}
   finally{$('rsBtn').disabled=false}},'Para restaurar el respaldo.');
 
@@ -912,18 +901,13 @@ $('bkBtn').onclick=()=>requireKey(async()=>{const strip=a=>a.map(x=>{const y={..
 $('sD').value=addM(today,-12);balRange();
 route();
 const st=$('status');
-async function afterLogin(u){$('login').classList.remove('on');$('who').textContent=u.email||'';
-  try{const{data}=await sb.rpc('eo_is_admin');mainAdmin=!!data}catch(e){mainAdmin=false}
-  unlocked=mainAdmin;isOwner=mainAdmin;assets=true;db=sb;st.textContent='Cargando…';
-  try{await loadAll(sb);subscribe(sb);stat();render()}catch(e){st.textContent='No se pudieron cargar los datos: '+(e.message||'revisa la configuración')}}
-$('lf').addEventListener('submit',async e=>{e.preventDefault();if(!sb)return;$('lBtn').disabled=true;$('lErr').textContent='';
-  try{const{data,error}=await sb.auth.signInWithPassword({email:$('lE').value.trim(),password:$('lP').value});if(error){$('lErr').textContent='Correo o contraseña incorrectos.';return}$('lP').value='';await afterLogin(data.user)}
-  catch(err){$('lErr').textContent='No se pudo conectar. Revisa tu internet.'}finally{$('lBtn').disabled=false}});
-$('logoutBtn').onclick=async()=>{try{if(sbA)await sbA.auth.signOut();await sb.auth.signOut()}catch(e){}location.reload()};
 (async()=>{
-  if(!window.supabase||!CFGW.SUPABASE_URL||!CFGW.SUPABASE_ANON_KEY){$('lMsg').textContent='Falta configurar la conexión a Supabase: edita EO_CONFIG al inicio del archivo ElOcho.html.';$('lBtn').disabled=true;return}
-  sb=supabase.createClient(CFGW.SUPABASE_URL,CFGW.SUPABASE_ANON_KEY,{auth:{storageKey:'eo-auth'}});
-  const{data:{session}}=await sb.auth.getSession();if(session?.user)await afterLogin(session.user);else $('lE').focus();
+  const st=$('status');
+  if(!window.supabase||!CFGW.SUPABASE_URL||!CFGW.SUPABASE_ANON_KEY){st.textContent='Falta configurar la conexión a Supabase (EO_CONFIG en ElOcho.html).';return}
+  sb=supabase.createClient(CFGW.SUPABASE_URL,CFGW.SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+  assets=true;db=sb;st.textContent='Cargando…';
+  try{const k=sessionStorage.getItem('eo-k');if(k){const{data}=await sb.rpc('eo_clave_ok',{p:k});if(data){clave=k;unlocked=true}else sessionStorage.removeItem('eo-k')}}catch(e){}
+  try{await loadAll(sb);subscribe(sb);stat();render()}catch(e){st.textContent='No se pudieron cargar los datos: '+(e.message||'revisa la configuración')}
 })();
 }
 </script>
