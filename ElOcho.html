@@ -125,7 +125,7 @@ mark{background:var(--lime);color:#111;border-radius:3px}
     <label>Negocio<select id="fG"><option value="">Todos</option></select></label>
     <label>Origen<select id="fO"><option value="">Todos</option><option>Sociedad</option><option>Rosa Moyano</option><option>Otros cheques</option><option>Efectivo</option></select></label>
     <label>Desde<input type="date" id="fD"></label><label>Hasta<input type="date" id="fH"></label>
-    <label>Ordenar<select id="fS"><option value="fecha:1">Fecha: antigua a reciente</option><option value="fecha:-1">Fecha: reciente a antigua</option><option value="monto:-1">Monto: mayor a menor</option><option value="monto:1">Monto: menor a mayor</option><option value="proveedor:1">Proveedor A–Z</option><option value="numero:1">Nº de cheque</option><option value="negocio:1">Negocio</option><option value="anotador:1">Registró</option><option value="origen:1">Origen</option><option value="estado:1">Estado</option></select></label>
+    <label>Ordenar<select id="fS"><option value="registro:-1">Últimos ingresados primero</option><option value="registro:1">Primeros ingresados primero</option><option value="fecha:1">Fecha: antigua a reciente</option><option value="fecha:-1">Fecha: reciente a antigua</option><option value="monto:-1">Monto: mayor a menor</option><option value="monto:1">Monto: menor a mayor</option><option value="proveedor:1">Proveedor A–Z</option><option value="numero:1">Nº de cheque</option><option value="negocio:1">Negocio</option><option value="anotador:1">Registró</option><option value="origen:1">Origen</option><option value="estado:1">Estado</option></select></label>
   </div>
   <div class="sumline"><div><span class="mute" id="fN"></span><b class="num" id="fT">$0</b></div><span class="mute" style="font-size:14px">Marca la casilla cuando el cheque se cobró. Toca la fila para ver o editar. Eliminar requiere acceso del dueño.</span><span style="margin-left:auto;display:flex;gap:8px"><span class="colbtn"><button class="btn sm" data-colbtn="chq">Columnas</button><div class="colpanel" id="cp-chq"></div></span><button class="btn sm" id="copyBtn">Copiar tabla</button></span></div>
   <div class="scroll"><table class="list"><thead id="th1" data-t="chq"></thead><tbody id="tb"></tbody></table></div>
@@ -210,6 +210,13 @@ mark{background:var(--lime);color:#111;border-radius:3px}
 <section class="view band wrap" id="v-proveedores">
   <h2 style="font-size:28px;margin-bottom:6px">Configuración</h2>
   <p class="mute" style="margin:0 0 14px;font-size:14px">Talonarios, trabajadores, unidades de negocio, proyección de ventas y proveedores.</p>
+  <details class="chqbox" id="provBox" open><summary>Proveedores <span class="mute" id="pSum" style="font-weight:400"></span></summary><div class="chqin">
+  <form class="pform" id="pform"><label>Nombre *<input id="pN" required></label><label>RUT<input id="pR2"></label><label>Rubro<input id="pRu" list="rubros" placeholder="Carnes, bebidas…"></label><label>Contacto<input id="pC"></label><label>Teléfono<input id="pT" inputmode="tel"></label><span style="display:flex;gap:8px"><button class="btn pri" id="pSave">Agregar</button><button type="button" class="btn" id="pCancel" style="display:none">Cancelar</button></span></form>
+  <datalist id="rubros"></datalist>
+  <div id="pMissing"></div>
+  <div class="ctrls"><label class="big">Buscar<input id="pQ"></label></div>
+  <div class="scroll"><table class="plist"><thead><tr><th>Nombre</th><th>RUT</th><th>Rubro</th><th>Contacto</th><th class="r">Compras</th><th class="r">Nº</th><th class="r">Pendiente</th><th></th></tr></thead><tbody id="ptb"></tbody></table></div>
+  </div></details>
   <details class="chqbox" id="chqBox" open><summary>Talonarios registrados <span class="mute" id="tSum" style="font-weight:400"></span></summary><div class="chqin">
     <p class="mute" style="margin:0 0 10px;font-size:14px">Cuando llegue un talonario nuevo, registra su serie. Al registrar un cheque, el número aparece listo y la app no deja usar un número fuera de la serie ni repetido.</p>
     <form class="tform" id="tform"><label>Cuenta<select id="tC"><option>Sociedad</option><option>Rosa Moyano</option><option>Otros cheques</option></select></label><label>Banco<select id="tB"></select><input id="tBO" placeholder="Nombre del banco" style="display:none;margin-top:6px"></label><label>Serie inicial<input id="tD" inputmode="numeric" required placeholder="004501"></label><label>Serie final<input id="tH" inputmode="numeric" required placeholder="004550"></label><button class="btn pri">Registrar talonario</button></form>
@@ -236,12 +243,6 @@ mark{background:var(--lime);color:#111;border-radius:3px}
     <button class="btn pri" id="bkBtn">Descargar respaldo</button> <span class="mute" id="bkMsg" style="font-size:14px"></span>
     <textarea id="bkTxt" rows="4" readonly style="display:none;margin-top:10px;font-size:12px"></textarea>
   </div></details>
-  <h3 style="font-size:22px;margin:22px 0 10px">Proveedores</h3>
-  <form class="pform" id="pform"><label>Nombre *<input id="pN" required></label><label>RUT<input id="pR2"></label><label>Rubro<input id="pRu" list="rubros" placeholder="Carnes, bebidas…"></label><label>Contacto<input id="pC"></label><label>Teléfono<input id="pT" inputmode="tel"></label><span style="display:flex;gap:8px"><button class="btn pri" id="pSave">Agregar</button><button type="button" class="btn" id="pCancel" style="display:none">Cancelar</button></span></form>
-  <datalist id="rubros"></datalist>
-  <div id="pMissing"></div>
-  <div class="ctrls"><label class="big">Buscar<input id="pQ"></label></div>
-  <div class="scroll"><table class="plist"><thead><tr><th>Nombre</th><th>RUT</th><th>Rubro</th><th>Contacto</th><th class="r">Compras</th><th class="r">Nº</th><th class="r">Pendiente</th><th></th></tr></thead><tbody id="ptb"></tbody></table></div>
 </section>
 
 <style>
@@ -308,11 +309,11 @@ mark{background:var(--lime);color:#111;border-radius:3px}
     <label>Estado<select id="eE"><option value="pendiente">Pendiente</option><option value="cobrado">Cobrado</option><option value="anulado">Anulado</option></select></label>
     <label>Unidad de negocio<select id="eG"></select></label>
     <label>Registrado por<select id="eA"></select><input id="eAO" placeholder="Nombre de quien registra" maxlength="40" style="display:none;margin-top:6px"></label>
-    <label class="full">Proveedor<input id="eP" list="provList" autocomplete="off"></label>
+    <label class="full">Proveedor<input id="eP" list="provList" autocomplete="off" placeholder="Elige de la lista"><small class="mute" id="ePh" style="display:none;color:var(--bad,#ff6b6b)"></small></label>
     <label>Banco<select id="eB"></select><input id="eBO" placeholder="Nombre del banco" style="display:none;margin-top:6px"><small class="hint" id="eBh"></small></label>
     <label>Nº de cheque<input id="eN" inputmode="numeric" autocomplete="off"><small class="hint" id="eNh"></small></label>
     <label class="full">Nota<input id="eNo"></label>
-    <div class="full" id="fotoWrap"><span style="font-size:13px;color:var(--mute)">Foto del cheque</span><div class="fotobox"><img id="ePrev" alt="Foto del cheque" style="display:none"><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Subir o tomar foto<input type="file" id="eFoto" accept="image/*" capture="environment" style="display:none"></label><button type="button" class="btn sm" id="eFotoX" style="display:none">Quitar foto</button></div><small class="mute" id="fotoNote"></small></div>
+    <div class="full" id="fotoWrap"><span style="font-size:13px;color:var(--mute)">Foto del cheque</span><div class="fotobox"><img id="ePrev" alt="Foto del cheque" style="display:none"><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Tomar foto<input type="file" id="eFoto" accept="image/*" capture="environment" style="display:none"></label><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">Elegir de la galería<input type="file" id="eFotoG" accept="image/*" style="display:none"></label><button type="button" class="btn sm" id="eFotoX" style="display:none">Quitar foto</button></div><small class="mute" id="fotoNote"></small></div>
     <label class="full" id="repWrap">Repetir (cheques a fecha)<select id="eR"><option value="0">Solo este</option><option value="1">+1 mes</option><option value="2">+2 meses</option><option value="3">+3 meses</option><option value="5">+5 meses</option><option value="11">+11 meses</option></select></label>
   </div>
   <datalist id="provList"></datalist><datalist id="bancos"></datalist>
@@ -380,19 +381,19 @@ const WR=()=>sb;
 const PRIV=(c,i)=>c==='ventas'||(c==='config'&&i==='ventas');
 const newId=()=>(window.crypto&&crypto.randomUUID?crypto.randomUUID().replace(/-/g,'').slice(0,20):Date.now().toString(36)+Math.random().toString(36).slice(2,10));
 const errOf=e=>{const m=String(e?.message||'');return /row-level security|permission|42501/i.test(m+(e?.code||''))?{code:'invalid_argument',message:m}:{code:'unavailable',message:m}};
-function applyRow(col,id,data){if(!REAL[col])return;const arr=REAL[col],i=arr.findIndex(x=>x.id===id);let r={...(data||{}),id};
+function applyRow(col,id,data,upd){if(!REAL[col])return;const arr=REAL[col],i=arr.findIndex(x=>x.id===id);let r={...(data||{}),id};if(upd)r._upd=upd;
   if(col==='cheques'){r=normC(r);if(!/^\d{4}-\d{2}-\d{2}$/.test(r.fecha)){if(i>=0)arr.splice(i,1);return}}i<0?arr.push(r):arr[i]=r}
 function removeRow(col,id){if(REAL[col])REAL[col]=REAL[col].filter(x=>x.id!==id)}
 let rT=null;const soon=()=>{clearTimeout(rT);rT=setTimeout(()=>{if(!(view==='balance'&&document.activeElement?.classList?.contains('vin')))render();stat()},80)};
-async function upsertDoc(col,id,data){const clean={...data};delete clean.id;delete clean.fotoLocal;if(PRIV(col,id)){const{error}=await sb.rpc('eo_guardar',{p:clave,c:col,i:id,d:clean});if(error)throw errOf(error)}else{const{error}=await sb.from('eo_docs').upsert({col,id,data:clean,updated_at:new Date().toISOString()});if(error)throw errOf(error)}applyRow(col,id,clean);soon()}
+async function upsertDoc(col,id,data){const clean={...data};delete clean.id;delete clean.fotoLocal;delete clean._upd;if(PRIV(col,id)){const{error}=await sb.rpc('eo_guardar',{p:clave,c:col,i:id,d:clean});if(error)throw errOf(error)}else{const{error}=await sb.from('eo_docs').upsert({col,id,data:clean,updated_at:new Date().toISOString()});if(error)throw errOf(error)}applyRow(col,id,clean,new Date().toISOString());soon()}
 const C=name=>sb?{doc:id=>({set:b=>upsertDoc(name,id,b),
     update:async b=>{const cur=(REAL[name]||[]).find(x=>x.id===id);if(!cur)throw{code:'invalid_argument'};return upsertDoc(name,id,{...cur,...b})},
     delete:async()=>{const{data:count,error}=await sb.rpc('eo_borrar',{p:clave,c:name,i:id});if(error)throw errOf(error);if(!count&&(REAL[name]||[]).some(x=>x.id===id))throw{code:'invalid_argument'};removeRow(name,id);soon()}}),
   add:async b=>{const id=newId();await upsertDoc(name,id,b);return{id}}}:null;
-async function loadAll(client){const rows=[];for(let from=0;;from+=1000){const{data,error}=await client.from('eo_docs').select('col,id,data').order('col').order('id').range(from,from+999);if(error)throw error;rows.push(...data);if(data.length<1000)break}
-  Object.keys(REAL).forEach(k=>REAL[k]=[]);rows.forEach(r=>applyRow(r.col,r.id,r.data));
-  if(unlocked&&clave){const{data,error}=await sb.rpc('eo_privado_leer',{p:clave});if(!error)(data||[]).forEach(r=>applyRow(r.col,r.id,r.data))}}
-function subscribe(client){client.channel('eo-docs-'+newId()).on('postgres_changes',{event:'*',schema:'public',table:'eo_docs'},p=>{if(p.eventType==='DELETE'){const o=p.old||{};if(o.col)removeRow(o.col,o.id)}else if(p.new)applyRow(p.new.col,p.new.id,p.new.data);soon()}).subscribe()}
+async function loadAll(client){const rows=[];for(let from=0;;from+=1000){const{data,error}=await client.from('eo_docs').select('col,id,data,updated_at').order('col').order('id').range(from,from+999);if(error)throw error;rows.push(...data);if(data.length<1000)break}
+  Object.keys(REAL).forEach(k=>REAL[k]=[]);rows.forEach(r=>applyRow(r.col,r.id,r.data,r.updated_at));
+  if(unlocked&&clave){const{data,error}=await sb.rpc('eo_privado_leer',{p:clave});if(!error)(data||[]).forEach(r=>applyRow(r.col,r.id,r.data,r.updated_at))}}
+function subscribe(client){client.channel('eo-docs-'+newId()).on('postgres_changes',{event:'*',schema:'public',table:'eo_docs'},p=>{if(p.eventType==='DELETE'){const o=p.old||{};if(o.col)removeRow(o.col,o.id)}else if(p.new)applyRow(p.new.col,p.new.id,p.new.data,p.new.updated_at);soon()}).subscribe()}
 function stat(){const st=$('status');if(st)st.textContent=`En línea · ${REAL.cheques.length} cobros`}
 
 /* ---------- vistas ---------- */
@@ -407,7 +408,7 @@ addEventListener('hashchange',route);
 function prep(){
   VM={};D().ventas.forEach(v=>VM[v.id]=v);
   BYDAY={};chqB().forEach(r=>(BYDAY[r.fecha]??=[]).push(r));
-  const pn=[...new Set([...provs().map(p=>p.nombre),...chqs().map(r=>r.proveedor)].filter(Boolean))].sort();
+  const pn=[...new Set(provs().map(p=>p.nombre).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
   $('provList').innerHTML=pn.map(v=>`<option value="${esc(v)}">`).join('');
   $('bancos').innerHTML=[...new Set(chqs().map(r=>r.banco).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">`).join('');
 }
@@ -418,9 +419,11 @@ const sum=a=>a.reduce((t,r)=>t+(+r.monto||0),0);
 /* ---------- cheques ---------- */
 let limit=200;
 /* columnas: ordenar arrastrando, mostrar u ocultar */
-const COLDEF={chq:[{k:'fecha',l:'Fecha',s:'fecha'},{k:'origen',l:'Origen',s:'origen'},{k:'negocio',l:'Negocio',s:'negocio'},{k:'proveedor',l:'Proveedor',s:'proveedor'},{k:'numero',l:'Nº · Banco',s:'numero'},{k:'monto',l:'Monto',s:'monto',r:1},{k:'estado',l:'Estado',s:'estado'},{k:'anotador',l:'Registró',s:'anotador'},{k:'nota',l:'Nota'},{k:'foto',l:'Foto'},{k:'del',l:'Eliminar'}],
+const COLDEF={chq:[{k:'fecha',l:'Fecha',s:'fecha'},{k:'origen',l:'Origen',s:'origen'},{k:'negocio',l:'Negocio',s:'negocio'},{k:'proveedor',l:'Proveedor',s:'proveedor'},{k:'numero',l:'Nº · Banco',s:'numero'},{k:'monto',l:'Monto',s:'monto',r:1},{k:'estado',l:'Estado',s:'estado'},{k:'anotador',l:'Registró',s:'anotador'},{k:'registro',l:'Registrado',s:'registro'},{k:'nota',l:'Nota'},{k:'foto',l:'Foto'},{k:'del',l:'Eliminar'}],
   bal:[{k:'p',l:'Pendiente',r:1},{k:'Sociedad',l:'Sociedad',r:1},{k:'Rosa Moyano',l:'Rosa M.',r:1},{k:'Otros cheques',l:'Otros',r:1},{k:'Efectivo',l:'Efectivo',r:1},{k:'v',l:'Ventas',r:1},{k:'r',l:'Resultado',r:1},{k:'g',l:'General',r:1}]};
 const COLHIDE0={chq:['nota'],bal:[]};
+const regTs=r=>Date.parse(r.creado||r._upd||'')||0;
+const fmtReg=r=>{const t=regTs(r);return t?new Date(t).toLocaleString('es-CL',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):''};
 function colState(t){let s=null;try{s=JSON.parse(localStorage.getItem('eo-cols-'+t)||'null')}catch(e){}const keys=COLDEF[t].map(c=>c.k);
   let order=Array.isArray(s?.order)?s.order.filter(k=>keys.includes(k)):[];keys.forEach(k=>{if(!order.includes(k))order.push(k)});
   const hidden=Array.isArray(s?.hidden)?s.hidden.filter(k=>keys.includes(k)):COLHIDE0[t].slice();return{order,hidden}}
@@ -448,7 +451,7 @@ document.addEventListener('drop',e=>{const th=e.target.closest?.('th[data-col]')
 let sortK='fecha',sortD=1;const keepIds=new Set();
 function filtered(){
   const g0=$('fG').value,md=$('fM').value.replace(/\D/g,''),q=$('fQ').value.trim().toLowerCase(),o=$('fO').value,e=$('fE').value,d=$('fD').value,h=$('fH').value;
-  return chqs().filter(r=>(!g0||r.negocio===g0)&&(!md||String(Math.round(r.monto)).includes(md))&&(!o||r.origen===o)&&(!e||r.estado===e||keepIds.has(r.id))&&(!d||r.fecha>=d)&&(!h||r.fecha<=h)&&(!q||[r.proveedor,r.banco,r.numero,r.nota].join(' ').toLowerCase().includes(q))).sort((x,y)=>{let v;if(sortK==='monto')v=x.monto-y.monto;else if(sortK==='numero')v=(nOf(x.numero)||0)-(nOf(y.numero)||0);else v=String(x[sortK]).localeCompare(String(y[sortK]),'es');return v*sortD||x.fecha.localeCompare(y.fecha)||y.monto-x.monto});
+  return chqs().filter(r=>(!g0||r.negocio===g0)&&(!md||String(Math.round(r.monto)).includes(md))&&(!o||r.origen===o)&&(!e||r.estado===e||keepIds.has(r.id))&&(!d||r.fecha>=d)&&(!h||r.fecha<=h)&&(!q||[r.proveedor,r.banco,r.numero,r.nota].join(' ').toLowerCase().includes(q))).sort((x,y)=>{let v;if(sortK==='monto')v=x.monto-y.monto;else if(sortK==='registro')v=regTs(x)-regTs(y);else if(sortK==='numero')v=(nOf(x.numero)||0)-(nOf(y.numero)||0);else v=String(x[sortK]).localeCompare(String(y[sortK]),'es');return v*sortD||x.fecha.localeCompare(y.fecha)||y.monto-x.monto});
 }
 function hiMonto(r,md){const s=fmtN(r.monto);if(!md)return '$'+s;const raw=String(Math.round(r.monto)),i=raw.indexOf(md);if(i<0)return '$'+s;
   let out='',k=0,on=false;for(const ch of s){if(ch==='.'){out+=ch;continue}const inside=k>=i&&k<i+md.length;if(inside&&!on){out+='<mark>';on=true}if(!inside&&on){out+='</mark>';on=false}out+=ch;k++}if(on)out+='</mark>';return '$'+out}
@@ -457,7 +460,7 @@ function renderList(){renderChq();renderListas();
   $('fN').textContent=`${f.length} ${f.length===1?'registro':'registros'} · suma`;$('fT').textContent=clp(sum(f.filter(r=>r.estado!=='anulado')));
   const vc=visCols('chq');
   const cell={fecha:r=>`<td class="num">${DOW[parse(r.fecha).getDay()]} ${fmtD(r.fecha)}</td>`,origen:r=>`<td><span class="tag" style="color:${COL[r.origen]}">${esc(r.origen)}</span></td>`,negocio:r=>`<td class="hm">${esc(r.negocio)}</td>`,proveedor:r=>`<td>${esc(r.proveedor)}</td>`,
-    numero:r=>`<td class="hm">${esc([r.numero&&'Nº '+r.numero,r.banco].filter(Boolean).join(' · '))}</td>`,monto:r=>`<td class="r num m">${hiMonto(r,md)}</td>`,estado:r=>`<td class="hm"><span class="tag ${r.estado}">${r.estado}</span></td>`,anotador:r=>`<td class="hm mute">${esc(r.anotador)}</td>`,
+    numero:r=>`<td class="hm">${esc([r.numero&&'Nº '+r.numero,r.banco].filter(Boolean).join(' · '))}</td>`,monto:r=>`<td class="r num m">${hiMonto(r,md)}</td>`,estado:r=>`<td class="hm"><span class="tag ${r.estado}">${r.estado}</span></td>`,anotador:r=>`<td class="hm mute">${esc(r.anotador)}</td>`,registro:r=>`<td class="hm mute num">${fmtReg(r)}</td>`,
     nota:r=>`<td class="hm mute" style="max-width:260px">${esc(r.nota)}</td>`,foto:r=>`<td class="hm">${fotoSrc(r)?`<img class="thumb" data-foto="${esc(r.id)}" src="${esc(fotoSrc(r))}" alt="Foto">`:''}</td>`,del:r=>`<td class="hm"><button class="btn sm del" data-del="${esc(r.id)}">Eliminar</button></td>`};
   $('tb').innerHTML=f.slice(0,limit).map(r=>`<tr class="click ${r.estado==='cobrado'?'cob':''}" data-id="${esc(r.id)}"><td><input type="checkbox" class="ck" aria-label="Cobrado" data-pay="${esc(r.id)}" ${r.estado==='cobrado'?'checked':''} ${r.estado==='anulado'?'disabled':''}></td>${vc.map(c=>cell[c.k](r)).join('')}</tr>`).join('')||`<tr><td colspan="${vc.length+1}" class="empty">${chqs().length?'Sin resultados con estos filtros.':'<b>Aún no hay cheques</b>Registra el primero con “+ Registrar cobro” o impórtalos.'}</td></tr>`;
   $('moreBtn').style.display=f.length>limit?'':'none';
@@ -466,7 +469,7 @@ function renderList(){renderChq();renderListas();
 function syncSort(){$('fS').value=sortK+':'+sortD;document.querySelectorAll('.sh').forEach(b=>{const on=b.dataset.sort===sortK;b.classList.toggle('on',on);b.dataset.dir=on?(sortD>0?'▲':'▼'):''})}
 renderHead('chq');renderHead('bal');
 $('fS').addEventListener('change',()=>{const[k,d]=$('fS').value.split(':');sortK=k;sortD=+d;syncSort();renderList()});
-document.querySelector('#v-cheques thead').addEventListener('click',e=>{const b=e.target.closest('.sh');if(!b)return;const k=b.dataset.sort;if(sortK===k)sortD=-sortD;else{sortK=k;sortD=k==='monto'?-1:1}syncSort();renderList()});
+document.querySelector('#v-cheques thead').addEventListener('click',e=>{const b=e.target.closest('.sh');if(!b)return;const k=b.dataset.sort;if(sortK===k)sortD=-sortD;else{sortK=k;sortD=(k==='monto'||k==='registro')?-1:1}syncSort();renderList()});
 $('moreBtn').onclick=()=>{limit+=300;renderList()};
 $('copyBtn').onclick=async()=>{const f=filtered();const t=['Fecha\tNegocio\tOrigen\tProveedor\tBanco\tNº\tMonto\tEstado\tRegistró',...f.map(r=>[fmtD(r.fecha),r.negocio,r.origen,r.proveedor,r.banco,r.numero,r.monto,r.estado,r.anotador].join('\t'))].join('\n');
   try{await navigator.clipboard.writeText(t);toast(`${f.length} filas copiadas`,false)}catch(e){toast('El navegador no permitió copiar',false)}};
@@ -715,22 +718,25 @@ $('gtb').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.c
 let provEdit=null;
 function provStats(){const m={};chqs().forEach(r=>{if(r.estado==='anulado'||!r.proveedor)return;const k=r.proveedor.toLowerCase();const s=m[k]??={t:0,n:0,p:0,last:''};s.t+=r.monto;s.n++;if(r.estado==='pendiente')s.p+=r.monto;if(r.fecha>s.last)s.last=r.fecha});return m}
 function renderProv(){renderChq();renderListas();{const ok=demo||unlocked;$('projLock').style.display=ok?'none':'flex';$('projBox').style.display=ok?'':'none';if(ok)renderDow()}const st=provStats(),q=$('pQ').value.trim().toLowerCase();
-  const list=provs().filter(p=>!q||[p.nombre,p.rut,p.rubro,p.contacto].join(' ').toLowerCase().includes(q)).sort((a,b)=>(st[(b.nombre||'').toLowerCase()]?.t||0)-(st[(a.nombre||'').toLowerCase()]?.t||0));
-  $('ptb').innerHTML=list.map(p=>{const s=st[(p.nombre||'').toLowerCase()]||{t:0,n:0,p:0};return `<tr><td><b>${esc(p.nombre)}</b></td><td>${esc(p.rut)}</td><td>${esc(p.rubro)}</td><td>${esc([p.contacto,p.telefono].filter(Boolean).join(' · '))}</td><td class="r num m">${clp(s.t)}</td><td class="r num">${s.n}</td><td class="r num" style="color:var(--coral)">${s.p?clp(s.p):'–'}</td><td><span style="display:flex;gap:6px;justify-content:flex-end"><button class="btn sm" data-pedit="${esc(p.id)}">Editar</button><button class="btn sm del" data-pdel="${esc(p.id)}">Eliminar</button></span></td></tr>`}).join('')||`<tr><td colspan="8" class="empty"><b>Sin proveedores</b>Agrega el primero con el formulario de arriba.</td></tr>`;
+  const known0=new Set(provs().map(p=>(p.nombre||'').toLowerCase())),sinF=[...new Set(chqs().map(r=>r.proveedor).filter(n=>n&&!known0.has(n.toLowerCase())))].map(n=>({nombre:n,rut:'',rubro:'',contacto:'',telefono:'',_sin:1}));
+  $('pSum').textContent=`· ${provs().length} con ficha${sinF.length?` · ${sinF.length} sin ficha`:''}`;
+  const list=[...provs(),...sinF].filter(p=>!q||[p.nombre,p.rut,p.rubro,p.contacto].join(' ').toLowerCase().includes(q)).sort((a,b)=>(st[(b.nombre||'').toLowerCase()]?.t||0)-(st[(a.nombre||'').toLowerCase()]?.t||0));
+  $('ptb').innerHTML=list.map(p=>{const s=st[(p.nombre||'').toLowerCase()]||{t:0,n:0,p:0};return `<tr><td><b>${esc(p.nombre)}</b>${p._sin?' <span class="pill">sin ficha</span>':''}</td><td>${esc(p.rut)}</td><td>${esc(p.rubro)}</td><td>${esc([p.contacto,p.telefono].filter(Boolean).join(' · '))}</td><td class="r num m">${clp(s.t)}</td><td class="r num">${s.n}</td><td class="r num" style="color:var(--coral)">${s.p?clp(s.p):'–'}</td><td><span style="display:flex;gap:6px;justify-content:flex-end">${p._sin?`<button class="btn sm" data-psin="${esc(p.nombre)}">Crear ficha</button>`:`<button class="btn sm" data-pedit="${esc(p.id)}">Editar</button><button class="btn sm del" data-pdel="${esc(p.id)}">Eliminar</button>`}</span></td></tr>`}).join('')||`<tr><td colspan="8" class="empty"><b>Sin proveedores</b>Agrega el primero con el formulario de arriba.</td></tr>`;
   const known=new Set(provs().map(p=>(p.nombre||'').toLowerCase())),miss=[...new Set(chqs().map(r=>r.proveedor).filter(n=>n&&!known.has(n.toLowerCase())))];
   $('pMissing').innerHTML=miss.length?`<p style="background:var(--card);border-radius:10px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">${miss.length} proveedores aparecen en cheques pero no tienen ficha.<button class="btn sm" id="pAddMiss">Crear sus fichas</button></p>`:'';
   $('rubros').innerHTML=[...new Set(provs().map(p=>p.rubro).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
 }
 $('pQ').addEventListener('input',renderProv);
 const pFields=[['pN','nombre'],['pR2','rut'],['pRu','rubro'],['pC','contacto'],['pT','telefono']];
-function provForm(p){provEdit=p;pFields.forEach(([i,k])=>$(i).value=p?.[k]||'');$('pSave').textContent=p?'Guardar cambios':'Agregar';$('pCancel').style.display=p?'':'none';if(p)$('pN').focus()}
+function provForm(p){provEdit=p;pFields.forEach(([i,k])=>$(i).value=p?.[k]||'');$('pSave').textContent=p&&p.id?'Guardar cambios':'Agregar';$('pCancel').style.display=p?'':'none';if(p)$('pN').focus()}
 $('pCancel').onclick=()=>provForm(null);
 $('pform').addEventListener('submit',async e=>{e.preventDefault();const b={};pFields.forEach(([i,k])=>b[k]=$(i).value.trim());if(!b.nombre)return;
-  try{if(provEdit)await C('proveedores').doc(provEdit.id).set(b);else await C('proveedores').add(b);toast(provEdit?'Proveedor actualizado':'Proveedor agregado',false);provForm(null)}catch(err){toast('No se pudo guardar',false)}});
+  try{if(provEdit&&provEdit.id)await C('proveedores').doc(provEdit.id).set(b);else await C('proveedores').add(b);toast(provEdit?'Proveedor actualizado':'Proveedor agregado',false);provForm(null)}catch(err){toast('No se pudo guardar',false)}});
 document.addEventListener('click',async e=>{
   if(e.target.id==='pAddMiss'){const known=new Set(provs().map(p=>(p.nombre||'').toLowerCase()));const miss=[...new Set(chqs().map(r=>r.proveedor).filter(n=>n&&!known.has(n.toLowerCase())))];
     for(const n of miss){try{await C('proveedores').add({nombre:n,rut:'',rubro:'',contacto:'',telefono:''})}catch(err){break}}toast(`${miss.length} fichas creadas`,false);return}
-  const pe=e.target.closest('[data-pedit]');if(pe){provForm(provs().find(p=>p.id===pe.dataset.pedit));scrollTo({top:0});return}
+  const ps=e.target.closest('[data-psin]');if(ps){provForm({nombre:ps.dataset.psin});$('pform').scrollIntoView({block:'center'});return}
+  const pe=e.target.closest('[data-pedit]');if(pe){provForm(provs().find(p=>p.id===pe.dataset.pedit));$('pform').scrollIntoView({block:'center'});return}
   const pd=e.target.closest('[data-pdel]');if(pd){const p=provs().find(x=>x.id===pd.dataset.pdel);if(!p)return;
     requireKey(async()=>{const body={...p};delete body.id;try{await C('proveedores').doc(p.id).delete();lastUndo={col:'proveedores',id:p.id,body};toast('Proveedor eliminado')}catch(err){toast('No se pudo eliminar',false)}},'Para eliminar un proveedor.');}
 });
@@ -758,7 +764,7 @@ $('rank').addEventListener('click',e=>{const b=e.target.closest('.rk');if(!b)ret
 
 /* ---------- editor de cheque ---------- */
 let editing=null,ctx='cheques',newFoto=null,dropFoto=false;
-function openEd(r,c){ctx=c||'cheques';editing=r||null;newFoto=null;dropFoto=false;
+function openEd(r,c){ctx=c||'cheques';editing=r||null;newFoto=null;dropFoto=false;$('ePh').style.display='none';
   $('eTitle').textContent=r?'Editar cobro':'Registrar cobro';
   $('eF').value=r?.fecha||today;$('eO').value=r?.origen||'Sociedad';$('eM').value=r?fmtN(r.monto):'';$('eE').value=r?.estado||'pendiente';
   fillFormLists(r);$('eP').value=r?.proveedor||'';setBank('eB',r?.banco||'');$('eN').value=r?.numero||'';numTouched=false;numPrefill();$('eNo').value=r?.nota||'';$('eR').value='0';$('eFoto').value='';
@@ -771,15 +777,22 @@ $('addBtn').onclick=()=>openEd(null,'cheques');$('cancelBtn').onclick=close;
 $('ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
 addEventListener('keydown',e=>{if(e.key==='Escape'){close();$('kov').classList.remove('on');$('lb').classList.remove('on')}});
 $('eM').addEventListener('blur',()=>{const n=money($('eM').value);if(n>0)$('eM').value=fmtN(n)});
-$('eFoto').addEventListener('change',()=>{const f=$('eFoto').files[0];if(!f)return;newFoto=f;dropFoto=false;showPrev(URL.createObjectURL(f))});
-$('eFotoX').onclick=()=>{newFoto=null;dropFoto=true;$('eFoto').value='';showPrev('')};
+['eFoto','eFotoG'].forEach(i=>$(i).addEventListener('change',()=>{const f=$(i).files[0];if(!f)return;newFoto=f;dropFoto=false;showPrev(URL.createObjectURL(f));$(i==='eFoto'?'eFotoG':'eFoto').value=''}));
+$('eFotoX').onclick=()=>{newFoto=null;dropFoto=true;$('eFoto').value='';$('eFotoG').value='';showPrev('')};
 async function shrink(file){const url=URL.createObjectURL(file);try{const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=url});
   const k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(r,'image/jpeg',.82))||file}catch(e){return file}finally{URL.revokeObjectURL(url)}}
 $('frm').addEventListener('submit',async e=>{e.preventDefault();
   const m=money($('eM').value);if(!(m>0))return $('eErr').textContent='Ingresa un monto válido.';
   const col=C('cheques');if(!col)return $('eErr').textContent='Sin conexión a la base de datos.';
-  const base={fecha:$('eF').value,origen:$('eO').value,monto:Math.round(m),estado:$('eE').value,proveedor:$('eP').value.trim(),banco:getBank('eB'),numero:$('eN').value.trim(),nota:$('eNo').value.trim(),foto:editing?.foto||'',editado:new Date().toISOString()};
+  { // el proveedor debe estar en el listado (Configuración). Al editar solo se exige si lo cambias.
+    const typed=$('eP').value.trim(),ficha=provs().find(p=>nrm(p.nombre)===nrm(typed)),sinCambio=editing&&nrm(editing.proveedor)===nrm(typed);
+    $('ePh').style.display='none';
+    if(!ficha&&!sinCambio){const h=$('ePh');h.style.display='block';h.innerHTML=typed?`«${esc(typed)}» no está en el listado de proveedores. <a href="#proveedores" id="ePgo" style="color:var(--accent)">Agrégalo en Configuración</a> y vuelve.`:'Elige un proveedor del listado. Si no existe, <a href="#proveedores" id="ePgo" style="color:var(--accent)">agrégalo en Configuración</a>.';
+      const g=$('ePgo');g&&(g.onclick=()=>{close()});$('eP').focus();return $('eErr').textContent='Proveedor no válido: debe estar en el listado.'}
+    if(ficha)$('eP').value=ficha.nombre;
+  }
+  const base={fecha:$('eF').value,origen:$('eO').value,monto:Math.round(m),estado:$('eE').value,proveedor:$('eP').value.trim(),banco:getBank('eB'),numero:$('eN').value.trim(),nota:$('eNo').value.trim(),foto:editing?.foto||'',editado:new Date().toISOString()};if(editing&&editing.creado)base.creado=editing.creado;
   if(dropFoto)base.foto='';
   const anot=$('eA').value===NEW?$('eAO').value.trim():$('eA').value;if(!anot)return $('eErr').textContent='Elige quién registra el cobro.';
   base.anotador=anot;base.negocio=$('eG').value||mainNeg();
@@ -879,7 +892,7 @@ $('rsTxt').addEventListener('input',()=>{rsData=null});
 $('rsBtn').onclick=()=>requireKey(async()=>{let j;try{j=JSON.parse(rsData||$('rsTxt').value)}catch(e){$('rsMsg').textContent='El texto no es un respaldo válido.';return}
   if(!j||j.app!=='control-el-ocho'||!j.data){$('rsMsg').textContent='No es un respaldo de Control El Ocho.';return}
   const cols=['cheques','proveedores','talonarios','ventas','config'],rows=[];
-  cols.forEach(c=>(Array.isArray(j.data[c])?j.data[c]:[]).forEach(x=>{if(!x||!x.id)return;if(c==='config'&&x.id==='seguridad')return;const d={...x};delete d.id;delete d.fotoLocal;if(c==='cheques')d.foto='';rows.push({col:c,id:String(x.id),data:d,updated_at:new Date().toISOString()})}));
+  cols.forEach(c=>(Array.isArray(j.data[c])?j.data[c]:[]).forEach(x=>{if(!x||!x.id)return;if(c==='config'&&x.id==='seguridad')return;const d={...x};delete d.id;delete d.fotoLocal;delete d._upd;if(c==='cheques')d.foto='';rows.push({col:c,id:String(x.id),data:d,updated_at:new Date().toISOString()})}));
   if(!rows.length){$('rsMsg').textContent='El respaldo está vacío.';return}
   $('rsBtn').disabled=true;let ok=0;
   try{const pub=rows.filter(r=>!PRIV(r.col,r.id)),pri=rows.filter(r=>PRIV(r.col,r.id));
@@ -890,7 +903,7 @@ $('rsBtn').onclick=()=>requireKey(async()=>{let j;try{j=JSON.parse(rsData||$('rs
   finally{$('rsBtn').disabled=false}},'Para restaurar el respaldo.');
 
 /* ---------- respaldo ---------- */
-$('bkBtn').onclick=()=>requireKey(async()=>{const strip=a=>a.map(x=>{const y={...x};delete y.fotoLocal;return y});
+$('bkBtn').onclick=()=>requireKey(async()=>{const strip=a=>a.map(x=>{const y={...x};delete y.fotoLocal;delete y._upd;return y});
   const data={cheques:strip(REAL.cheques),proveedores:REAL.proveedores,talonarios:REAL.talonarios,ventas:REAL.ventas,config:REAL.config.filter(c=>c.id!=='seguridad')};
   const txt=JSON.stringify({app:'control-el-ocho',version:1,exportado:new Date().toISOString(),data});
   const n=Object.values(data).reduce((s,a)=>s+a.length,0);$('bkTxt').value=txt;
