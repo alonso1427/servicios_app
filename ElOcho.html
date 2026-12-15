@@ -273,7 +273,7 @@ mark{background:var(--lime);color:#111;border-radius:3px}
 <section class="view band wrap" id="v-presupuesto">
   <h2 style="font-size:28px;margin-bottom:4px">Presupuesto de compras</h2>
   <p class="mute" style="margin:0 0 14px;font-size:14px">Se controla por <b>fecha de compra</b>, no por fecha de cobro. Escribe el presupuesto mensual de cada proveedor directamente en la tabla (también está en su ficha de Configuración).</p>
-  <div class="ctrls"><label>Mes<input type="month" id="prM"></label><label>Categoría<select id="prC"></select></label><label>Mostrar<select id="prF"><option value="">Todos los proveedores</option><option value="pres">Solo con presupuesto</option><option value="act">Solo con compras en el mes</option><option value="exc">Solo excedidos</option></select></label></div>
+  <div class="ctrls"><label>Mes<input type="month" id="prM"></label><div class="catsel"><span>Categorías</span><div id="prC"></div></div><label>Mostrar<select id="prF"><option value="">Todos los proveedores</option><option value="pres">Solo con presupuesto</option><option value="act">Solo con compras en el mes</option><option value="exc">Solo excedidos</option></select></label></div>
   <details class="retbox" id="prFb"><summary><b>Proveedores incluidos</b> <span class="mute" id="prFs"></span></summary>
     <p class="mute" style="margin:6px 0 8px;font-size:14px">Desmarca los que no forman parte de la operación (por ejemplo construcción). Quedan fuera de la grilla, los totales y el mes a mes.</p>
     <div style="display:flex;gap:8px;margin-bottom:8px"><button type="button" class="btn sm" id="prAll">Todos</button><button type="button" class="btn sm" id="prNone">Ninguno</button></div>
@@ -288,7 +288,8 @@ mark{background:var(--lime);color:#111;border-radius:3px}
   <h3 style="font-size:20px;margin:28px 0 4px">Mes a mes</h3>
   <p class="mute" style="margin:0 0 10px;font-size:14px">Toca un mes para verlo arriba. Usa el presupuesto actual de cada proveedor.</p>
   <div class="scroll"><table class="plist"><thead><tr><th>Mes</th><th class="r">Presupuesto</th><th class="r">Comprado</th><th class="r">Delta</th><th class="r">% usado</th></tr></thead><tbody id="prMes"></tbody></table></div>
-  <style>#prB .pin{width:120px;text-align:right;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}#prB tr.prr td:first-child{cursor:pointer}#prB tr.tot td{background:var(--card);border-bottom:2px solid var(--ink)}.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-bottom:3px}.pbar i{display:block;height:100%;background:var(--bar)}.pbar i.ex{background:var(--coral)}#prW td.wc{min-width:112px;padding:5px 6px;text-align:right;vertical-align:top}#prW .win{width:100%;box-sizing:border-box;text-align:right;font:inherit;font-size:14px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}#prW .wv{display:block;font-size:13px;margin-top:3px;padding-right:2px}#prW .wv.ex{color:var(--coral);font-weight:700}#prW th.cur{background:var(--lime);color:#111}#prW tr.tot td{font-weight:700;background:var(--card);border-bottom:2px solid var(--ink)}#prFl label{display:flex;gap:8px;align-items:center;font-size:14px;min-height:30px}#prFl .pfh{border-bottom:1px solid var(--line);margin-bottom:2px}#prW tr.catr td{background:var(--card);cursor:pointer;font-weight:600}#prW tr.catr:hover td{filter:brightness(.97)}#prW td.sub{padding-left:26px}#prW tr.catr .wv{font-weight:400}#prFl input{width:auto;min-height:0}#prW td.tc{background:var(--card);min-width:100px}#prMes tr{cursor:pointer}#prMes tr.on{background:var(--card);font-weight:600}.prd td{background:var(--card);font-size:14px}</style>
+  <style>#prB .pin{width:120px;text-align:right;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}#prB tr.prr td:first-child{cursor:pointer}#prB tr.tot td{background:var(--card);border-bottom:2px solid var(--ink)}.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-bottom:3px}.pbar i{display:block;height:100%;background:var(--bar)}.pbar i.ex{background:var(--coral)}#prW td.wc{min-width:112px;padding:5px 6px;text-align:right;vertical-align:top}#prW .win{width:100%;box-sizing:border-box;text-align:right;font:inherit;font-size:14px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}#prW .wv{display:block;font-size:13px;margin-top:3px;padding-right:2px}#prW .wv.ex{color:var(--coral);font-weight:700}#prW th.cur{background:var(--lime);color:#111}#prW tr.tot td{font-weight:700;background:var(--card);border-bottom:2px solid var(--ink)}#prC{display:flex;flex-wrap:wrap;gap:6px}.catsel{display:grid;gap:4px;font-size:13px;color:var(--mute);min-width:min(100%,560px)}#prC .cchip{display:inline-flex;flex-direction:row;align-items:center;gap:8px;min-height:44px;padding:0 14px;white-space:nowrap;font-size:15px;color:var(--mute);border:1px solid var(--line);border-radius:999px;cursor:pointer;user-select:none;background:var(--bg)}.cchip input{position:absolute;opacity:0;width:0;height:0;min-height:0}.cchip::before{content:"";width:16px;height:16px;border:2px solid var(--mute);border-radius:4px;box-sizing:border-box}.cchip.on{color:var(--ink);border-color:var(--ink);font-weight:600}.cchip.on::before{background:var(--ink);border-color:var(--ink);box-shadow:inset 0 0 0 2px var(--bg)}
+#prFl label{display:flex;gap:8px;align-items:center;font-size:14px;min-height:30px}#prFl .pfh{border-bottom:1px solid var(--line);margin-bottom:2px}#prW tr.catr td{background:var(--card);cursor:pointer;font-weight:600}#prW tr.catr:hover td{filter:brightness(.97)}#prW td.sub{padding-left:26px}#prW tr.catr .wv{font-weight:400}#prFl input{width:auto;min-height:0}#prW td.tc{background:var(--card);min-width:100px}#prMes tr{cursor:pointer}#prMes tr.on{background:var(--card);font-weight:600}.prd td{background:var(--card);font-size:14px}</style>
 </section>
 
 <section class="view band wrap" id="v-importar">
@@ -793,11 +794,12 @@ const CATS=['Licores','Cigarros','Abarrotes','Otros'];
 const catDe=p=>CATS.includes(p?.categoria)?p.categoria:'Otros';
 const catOf=k=>{const p=provs().find(x=>(x.nombre||'').toLowerCase()===k);return p?catDe(p):'Otros'};
 $('pCat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
-$('prC').innerHTML='<option value="">Todas</option>'+CATS.map(c=>`<option>${c}</option>`).join('');
+let prCatsOn=new Set(CATS);try{const t=JSON.parse(localStorage.getItem('eo-prcats')||'null');if(Array.isArray(t))prCatsOn=new Set(t.filter(c=>CATS.includes(c)))}catch(e){}
+function prCatsDraw(){$('prC').innerHTML=CATS.map(c=>`<label class="cchip${prCatsOn.has(c)?' on':''}"><input type="checkbox" data-c="${c}" ${prCatsOn.has(c)?'checked':''}>${c}</label>`).join('')}
 let prCatOpen=new Set();try{prCatOpen=new Set(JSON.parse(localStorage.getItem('eo-prcat')||'[]'))}catch(e){}
 const prCatSave=()=>{try{localStorage.setItem('eo-prcat',JSON.stringify([...prCatOpen]))}catch(e){}};
 const prOpen=new Set();
-const prOk=()=>{const ex=prExcl(),c=$('prC').value;return k=>!ex.has(k)&&(!c||catOf(k)===c)};
+const prOk=()=>{const ex=prExcl();return k=>!ex.has(k)&&prCatsOn.has(catOf(k))};
 const prExcl=()=>new Set((cfg('presupuesto').excl||[]).map(x=>String(x).toLowerCase()));
 const prNames=()=>{const m=new Map();provs().forEach(p=>p.nombre&&m.set(p.nombre.toLowerCase(),p.nombre));chqs().forEach(r=>{if(r.proveedor&&!m.has(r.proveedor.toLowerCase()))m.set(r.proveedor.toLowerCase(),r.proveedor)});return [...m].sort((a,b)=>a[1].localeCompare(b[1],'es'))};
 async function prSaveExcl(set){try{await C('config').doc('presupuesto').set({excl:[...set]})}catch(e){toast('No se pudo guardar el filtro',false)}renderPres()}
@@ -810,6 +812,7 @@ function presData(mes){
 }
 function renderPres(){
   if(!$('prM').value)$('prM').value=today.slice(0,7);
+  prCatsDraw();
   {const ex=prExcl(),ns=prNames();$('prFs').textContent=`· ${ns.length-ex.size} de ${ns.length}${ex.size?` (${ex.size} excluido${ex.size===1?'':'s'})`:''}`;
    {const grp=CATS.map(c=>[c,ns.filter(([k])=>catOf(k)===c)]).filter(g=>g[1].length);
     $('prFl').innerHTML=grp.map(([c,l])=>{const on=l.filter(([k])=>!ex.has(k)).length;return `<div><label class="pfh"><input type="checkbox" data-cat="${c}" data-ind="${on&&on<l.length?1:0}" ${on===l.length?'checked':''}><b>${c}</b> <span class="mute">${on}/${l.length}</span></label>${l.map(([k,n])=>`<label><input type="checkbox" data-k="${esc(k)}" ${ex.has(k)?'':'checked'}>${esc(n)}</label>`).join('')}</div>`}).join('')||'<span class="mute">Sin proveedores.</span>';
@@ -821,6 +824,7 @@ function renderPres(){
   const [y,mo]=mes.split('-');$('prT').textContent=`Por proveedor · ${MES[+mo-1]} ${y}`;
   $('prK').innerHTML=`<div class="kpi"><b class="num">${clp(P)}</b><span>Presupuesto del mes</span></div><div class="kpi"><b class="num">${clp(Cm)}</b><span>Comprado (fecha de compra)</span></div><div class="kpi"><b class="num" style="color:${D<0?'var(--coral)':'var(--pos)'}">${clp(D)}</b><span>Delta · ${D<0?'excedido':'disponible'}</span></div><div class="kpi"><b class="num">${P?Math.round(Cm/P*100)+'%':'–'}</b><span>del presupuesto usado</span></div>`;
   const legacy=chqs().filter(r=>!r.compra&&r.estado!=='anulado'&&r.fecha.slice(0,7)===mes).length,notes=[];
+  if(prCatsOn.size<CATS.length)notes.push(`Mostrando solo: ${CATS.filter(c=>prCatsOn.has(c)).join(', ')||'ninguna categoría'}.`);
   if(sinP>0)notes.push(`Incluye ${clp(sinP)} comprados a proveedores sin presupuesto.`);
   if(legacy)notes.push(`${legacy} cobro${legacy===1?'':'s'} de este mes no tiene${legacy===1?'':'n'} fecha de compra y se cuenta${legacy===1?'':'n'} por su fecha de cobro (ábrelo${legacy===1?'':'s'} y completa la fecha de compra).`);
   $('prNote').textContent=notes.join(' ');
@@ -879,7 +883,7 @@ $('prFl').addEventListener('change',e=>{const ex=prExcl(),c=e.target.dataset?.ca
   if(c){prNames().filter(([kk])=>catOf(kk)===c).forEach(([kk])=>e.target.checked?ex.delete(kk):ex.add(kk));return prSaveExcl(ex)}
   if(!k)return;e.target.checked?ex.delete(k):ex.add(k);prSaveExcl(ex)});
 $('prAll').onclick=()=>prSaveExcl(new Set());$('prNone').onclick=()=>prSaveExcl(new Set(prNames().map(([k])=>k)));
-$('prC').addEventListener('change',renderPres);$('prM').addEventListener('change',renderPres);$('prF').addEventListener('change',renderPres);
+$('prC').addEventListener('change',e=>{const c=e.target.dataset?.c;if(!c)return;e.target.checked?prCatsOn.add(c):prCatsOn.delete(c);try{localStorage.setItem('eo-prcats',JSON.stringify([...prCatsOn]))}catch(_){}renderPres()});$('prM').addEventListener('change',renderPres);$('prF').addEventListener('change',renderPres);
 $('prMes').addEventListener('click',e=>{const tr=e.target.closest('tr[data-m]');if(!tr)return;$('prM').value=tr.dataset.m;renderPres();window.scrollTo({top:0,behavior:'smooth'})});
 $('prB').addEventListener('click',e=>{if(e.target.closest('.pin'))return;const tr=e.target.closest('tr.prr');if(!tr)return;const k=tr.dataset.k;prOpen.has(k)?prOpen.delete(k):prOpen.add(k);renderPres()});
 $('prB').addEventListener('change',async e=>{const i=e.target.closest('.pin');if(!i)return;const p=provs().find(x=>x.id===i.dataset.pid);if(!p)return;
