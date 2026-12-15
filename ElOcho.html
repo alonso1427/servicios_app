@@ -104,9 +104,9 @@ mark{background:var(--lime);color:#111;border-radius:3px}
 .retbox{margin-bottom:12px}.retbox>summary{cursor:pointer;font-size:15px;padding:6px 0;min-height:36px;list-style-position:inside}
 .ccards{border:1px solid var(--line);border-radius:10px;margin-bottom:12px;overflow:hidden}
 .cc{display:grid;grid-template-columns:120px minmax(0,1.3fr) minmax(0,1fr) minmax(150px,220px);gap:4px 12px;align-items:center;padding:6px 10px;border-left:4px solid var(--c);font-size:14px}
-.cc+.cc{border-top:1px solid var(--line)}
+.cc+.cc{border-top:1px solid var(--line)}.cc2{grid-template-columns:120px minmax(0,1fr) minmax(150px,220px)}
 .cc input{min-height:34px;font-size:14px;padding:4px 8px}
-@media(max-width:760px){.cc{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cc>span{white-space:normal}.cc>span:nth-of-type(1){grid-column:1/-1;grid-row:2}.cc .nx{grid-column:1;grid-row:3}.cc input{grid-column:2;grid-row:3}}
+@media(max-width:760px){.cc2{grid-template-columns:minmax(0,1fr) minmax(130px,1fr)}.cc2>span{grid-column:1/-1;grid-row:2}.cc2 input{grid-column:1/-1;grid-row:3}.cc{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cc>span{white-space:normal}.cc>span:nth-of-type(1){grid-column:1/-1;grid-row:2}.cc .nx{grid-column:1;grid-row:3}.cc input{grid-column:2;grid-row:3}}
 .chqbox{border:1px solid var(--line);border-radius:12px;margin-bottom:18px}
 .chqbox>summary{padding:12px 14px;cursor:pointer;font-weight:600;min-height:44px}
 .chqin{padding:0 14px 14px}
@@ -274,6 +274,10 @@ mark{background:var(--lime);color:#111;border-radius:3px}
   <h2 style="font-size:28px;margin-bottom:4px">Presupuesto de compras</h2>
   <p class="mute" style="margin:0 0 14px;font-size:14px">Se controla por <b>fecha de compra</b>, no por fecha de cobro. Escribe el presupuesto mensual de cada proveedor directamente en la tabla (también está en su ficha de Configuración).</p>
   <div class="ctrls"><label>Mes<input type="month" id="prM"></label><label>Mostrar<select id="prF"><option value="">Todos los proveedores</option><option value="pres">Solo con presupuesto</option><option value="act">Solo con compras en el mes</option><option value="exc">Solo excedidos</option></select></label></div>
+  <details class="retbox" id="prFb"><summary><b>Proveedores incluidos</b> <span class="mute" id="prFs"></span></summary>
+    <p class="mute" style="margin:6px 0 8px;font-size:14px">Desmarca los que no forman parte de la operación (por ejemplo construcción). Quedan fuera de la grilla, los totales y el mes a mes.</p>
+    <div style="display:flex;gap:8px;margin-bottom:8px"><button type="button" class="btn sm" id="prAll">Todos</button><button type="button" class="btn sm" id="prNone">Ninguno</button></div>
+    <div id="prFl" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 14px"></div></details>
   <div class="kpis" id="prK"></div>
   <div id="prNote" class="mute" style="font-size:14px;margin:-8px 0 14px"></div>
   <h3 style="font-size:20px;margin:6px 0 4px">Grilla semanal <span class="mute" id="prWm" style="font-weight:400;font-size:15px"></span></h3>
@@ -284,7 +288,7 @@ mark{background:var(--lime);color:#111;border-radius:3px}
   <h3 style="font-size:20px;margin:28px 0 4px">Mes a mes</h3>
   <p class="mute" style="margin:0 0 10px;font-size:14px">Toca un mes para verlo arriba. Usa el presupuesto actual de cada proveedor.</p>
   <div class="scroll"><table class="plist"><thead><tr><th>Mes</th><th class="r">Presupuesto</th><th class="r">Comprado</th><th class="r">Delta</th><th class="r">% usado</th></tr></thead><tbody id="prMes"></tbody></table></div>
-  <style>#prB .pin{width:120px;text-align:right;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}#prB tr.prr td:first-child{cursor:pointer}.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-bottom:3px}.pbar i{display:block;height:100%;background:var(--bar)}.pbar i.ex{background:var(--coral)}#prW td.wc{min-width:112px;padding:5px 6px;text-align:right;vertical-align:top}#prW .win{width:100%;box-sizing:border-box;text-align:right;font:inherit;font-size:14px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}#prW .wv{display:block;font-size:13px;margin-top:3px;padding-right:2px}#prW .wv.ex{color:var(--coral);font-weight:700}#prW th.cur{background:var(--lime);color:#111}#prW tr.tot td{font-weight:700;background:var(--card);border-top:2px solid var(--ink)}#prW td.tc{background:var(--card);min-width:100px}#prMes tr{cursor:pointer}#prMes tr.on{background:var(--card);font-weight:600}.prd td{background:var(--card);font-size:14px}</style>
+  <style>#prB .pin{width:120px;text-align:right;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}#prB tr.prr td:first-child{cursor:pointer}#prB tr.tot td{background:var(--card);border-bottom:2px solid var(--ink)}.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-bottom:3px}.pbar i{display:block;height:100%;background:var(--bar)}.pbar i.ex{background:var(--coral)}#prW td.wc{min-width:112px;padding:5px 6px;text-align:right;vertical-align:top}#prW .win{width:100%;box-sizing:border-box;text-align:right;font:inherit;font-size:14px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}#prW .wv{display:block;font-size:13px;margin-top:3px;padding-right:2px}#prW .wv.ex{color:var(--coral);font-weight:700}#prW th.cur{background:var(--lime);color:#111}#prW tr.tot td{font-weight:700;background:var(--card);border-bottom:2px solid var(--ink)}#prFl label{display:flex;gap:8px;align-items:center;font-size:14px;min-height:30px}#prFl input{width:auto;min-height:0}#prW td.tc{background:var(--card);min-width:100px}#prMes tr{cursor:pointer}#prMes tr.on{background:var(--card);font-weight:600}.prd td{background:var(--card);font-size:14px}</style>
 </section>
 
 <section class="view band wrap" id="v-importar">
@@ -552,17 +556,16 @@ function freeList(c,except,extra=new Set(),max=1){const u=used(c,except),out=[];
 function talUse(t){const u=used(t.cuenta);let k=0,next=null;for(let n=t.d;n<=t.h;n++){if(u.has(n))k++;else if(next===null)next=n}return{k,tot:t.h-t.d+1,next}}
 function renderChq(){
   const ret=cfg('retomar');
-  $('ccards').innerHTML=CTAS.map(c=>{const cob=chqs().filter(r=>r.origen===c&&r.estado==='cobrado').sort((a,b)=>b.fecha.localeCompare(a.fecha)||nOf(b.numero)-nOf(a.numero));const l=cob[0];
-    const fr=freeList(c,null,new Set(),100000),ts=talsOf(c);
-    return `<div class="cc" style="--c:${COL[c]}"><b>${c}</b><span class="num">${l?`Últ. cobrado <b>Nº ${esc(l.numero||'s/n')}</b> · ${fmtD(l.fecha).slice(0,5)} · ${clp(l.monto)}`:'<span class="mute">Sin cobrados</span>'}</span><span class="mute num nx">${ts.length?(fr.length?`Próx. ${fmtNum(fr[0].n,fr[0].t)} · quedan ${fr.length}`:'Talonarios agotados'):'Sin talonario'}</span><input data-ret="${esc(c)}" value="${esc(ret[c]||'')}" placeholder="Retomar desde (nº o fecha)" aria-label="Retomar en el banco desde"></div>`}).join('');
-  {const parts=CTAS.map(c=>{const l=chqs().filter(r=>r.origen===c&&r.estado==='cobrado').sort((a,b)=>b.fecha.localeCompare(a.fecha)||nOf(b.numero)-nOf(a.numero))[0];const rt=(ret[c]||'').trim();return l||rt?`${({'Sociedad':'Soc','Rosa Moyano':'Rosa','Otros cheques':'Otros'})[c]} ${rt?'retomar '+esc(rt):'Nº '+esc(l.numero||'s/n')}`:''}).filter(Boolean);$('retSum').innerHTML=parts.length?'· '+parts.join(' · '):''}
+  const RET=['Sociedad','Rosa Moyano'],retV=c=>{const v=String(ret[c]??'').trim();return /^\d+$/.test(v)?fmtN(+v):v};
+  $('ccards').innerHTML=RET.map(c=>`<div class="cc cc2" style="--c:${COL[c]}"><b>${c}</b><span class="mute">Último monto cobrado</span><input data-ret="${esc(c)}" inputmode="numeric" value="${esc(retV(c))}" placeholder="$ monto" aria-label="Último monto cobrado en ${esc(c)}"></div>`).join('');
+  {const parts=RET.map(c=>{const v=retV(c);return v?`${({'Sociedad':'Soc','Rosa Moyano':'Rosa'})[c]} $${esc(v)}`:''}).filter(Boolean);$('retSum').innerHTML=parts.length?'· último cobrado '+parts.join(' · '):''}
   const all=tals().sort((a,b)=>a.cuenta.localeCompare(b.cuenta)||a.d-b.d);
   renderUnify();
   $('tSum').textContent=all.length?`· ${all.length}`:'· ninguno todavía';
   $('ttb').innerHTML=all.map(t=>{const u=talUse(t);return `<tr><td><span class="tag" style="color:${COL[t.cuenta]}">${esc(t.cuenta)}</span></td><td>${esc(t.banco)}</td><td class="num">${fmtNum(t.d,t)} – ${fmtNum(t.h,t)}</td><td class="r num">${u.k} / ${u.tot}</td><td class="num">${u.next===null?'<span class="mute">agotado</span>':fmtNum(u.next,t)}</td><td><button class="btn sm del" data-tdel="${esc(t.id)}">Eliminar</button></td></tr>`}).join('')||'<tr><td colspan="6" class="mute" style="padding:14px">Aún no hay talonarios.</td></tr>';
 }
-document.addEventListener('change',async e=>{const c=e.target.dataset?.ret;if(!c)return;const cur={...cfg('retomar')};delete cur.id;cur[c]=e.target.value.trim();
-  try{await C('config').doc('retomar').set(cur);toast(`Guardado: ${c} retoma desde ${cur[c]||'—'}`,false)}catch(err){toast('No se pudo guardar',false)}});
+document.addEventListener('change',async e=>{const c=e.target.dataset?.ret;if(!c)return;const cur={...cfg('retomar')};delete cur.id;{const t=e.target.value.trim(),n=money(t);cur[c]=t===''?'':isFinite(n)&&n>=0?String(Math.round(n)):t}
+  try{await C('config').doc('retomar').set(cur);toast(`Guardado: último cobrado en ${c} ${/^\d+$/.test(cur[c])?clp(+cur[c]):(cur[c]||'—')}`,false)}catch(err){toast('No se pudo guardar',false)}});
 $('tform').addEventListener('submit',async e=>{e.preventDefault();const c=$('tC').value,a=$('tD').value.trim(),b=$('tH').value.trim(),d=nOf(a),hh=nOf(b);$('tErr').textContent='';
   if(!(d>=0)||!(hh>=0))return $('tErr').textContent='Escribe la serie inicial y final con números.';
   if(hh<d)return $('tErr').textContent='La serie final debe ser mayor que la inicial.';
@@ -785,14 +788,20 @@ $('rank').addEventListener('click',e=>{const b=e.target.closest('.rk');if(!b)ret
 const compraDe=r=>r.compra||r.fecha;
 const presDe=p=>Math.max(0,Math.round(+p.presupuesto||0));
 const prOpen=new Set();
+const prExcl=()=>new Set((cfg('presupuesto').excl||[]).map(x=>String(x).toLowerCase()));
+const prNames=()=>{const m=new Map();provs().forEach(p=>p.nombre&&m.set(p.nombre.toLowerCase(),p.nombre));chqs().forEach(r=>{if(r.proveedor&&!m.has(r.proveedor.toLowerCase()))m.set(r.proveedor.toLowerCase(),r.proveedor)});return [...m].sort((a,b)=>a[1].localeCompare(b[1],'es'))};
+async function prSaveExcl(set){try{await C('config').doc('presupuesto').set({excl:[...set]})}catch(e){toast('No se pudo guardar el filtro',false)}renderPres()}
 function presData(mes){
   const m={};
-  provs().forEach(p=>{const k=(p.nombre||'').toLowerCase();m[k]={k,nombre:p.nombre,id:p.id,pres:presDe(p),comp:0,n:0,list:[],ficha:true}});
-  chqs().forEach(r=>{if(r.estado==='anulado'||!r.proveedor||compraDe(r).slice(0,7)!==mes)return;const k=r.proveedor.toLowerCase();const s=m[k]??={k,nombre:r.proveedor,id:null,pres:0,comp:0,n:0,list:[],ficha:false};s.comp+=r.monto;s.n++;s.list.push(r)});
+  const ex=prExcl();
+  provs().forEach(p=>{const k=(p.nombre||'').toLowerCase();if(ex.has(k))return;m[k]={k,nombre:p.nombre,id:p.id,pres:presDe(p),comp:0,n:0,list:[],ficha:true}});
+  chqs().forEach(r=>{if(r.estado==='anulado'||!r.proveedor||compraDe(r).slice(0,7)!==mes)return;const k=r.proveedor.toLowerCase();if(ex.has(k))return;const s=m[k]??={k,nombre:r.proveedor,id:null,pres:0,comp:0,n:0,list:[],ficha:false};s.comp+=r.monto;s.n++;s.list.push(r)});
   return Object.values(m);
 }
 function renderPres(){
   if(!$('prM').value)$('prM').value=today.slice(0,7);
+  {const ex=prExcl(),ns=prNames();$('prFs').textContent=`· ${ns.length-ex.size} de ${ns.length}${ex.size?` (${ex.size} excluido${ex.size===1?'':'s'})`:''}`;
+   $('prFl').innerHTML=ns.map(([k,n])=>`<label><input type="checkbox" data-k="${esc(k)}" ${ex.has(k)?'':'checked'}>${esc(n)}</label>`).join('')||'<span class="mute">Sin proveedores.</span>'}
   const mes=$('prM').value||today.slice(0,7),fl=$('prF').value,all=presData(mes);
   const P=all.reduce((t,x)=>t+x.pres,0),Cm=all.reduce((t,x)=>t+x.comp,0),sinP=all.filter(x=>!x.pres).reduce((t,x)=>t+x.comp,0),D=P-Cm;
   renderSem(mes);
@@ -805,7 +814,8 @@ function renderPres(){
   const pct=x=>x.pres?x.comp/x.pres:0;
   let rows=all.filter(x=>fl==='pres'?x.pres>0:fl==='act'?x.comp>0:fl==='exc'?(x.pres>0&&x.comp>x.pres):true);
   rows.sort((a,b)=>(b.pres>0)-(a.pres>0)||(a.pres>0?pct(b)-pct(a):b.comp-a.comp)||a.nombre.localeCompare(b.nombre,'es'));
-  $('prB').innerHTML=rows.map(x=>{const dl=x.pres-x.comp,pc=Math.round(pct(x)*100),ex=x.pres>0&&x.comp>x.pres,op=prOpen.has(x.k);
+  const tRow=`<tr class="tot"><td><b>TOTAL</b></td><td class="r num"><b>${P?clp(P):'–'}</b></td><td class="r num m"><b>${clp(Cm)}</b></td><td class="r num" style="color:${D<0?'var(--coral)':'var(--pos)'}"><b>${P?clp(D):'–'}</b></td><td class="num" style="font-size:13px"><b>${P?Math.round(Cm/P*100)+'%':'–'}</b></td><td class="r num"><b>${all.reduce((t,x)=>t+x.n,0)}</b></td></tr>`;
+  $('prB').innerHTML=tRow+rows.map(x=>{const dl=x.pres-x.comp,pc=Math.round(pct(x)*100),ex=x.pres>0&&x.comp>x.pres,op=prOpen.has(x.k);
     const det=x.list.sort((a,b)=>compraDe(b).localeCompare(compraDe(a))).map(r=>`<div>${fmtD(compraDe(r))}${r.compra?'':' <span class="pill">sin fecha de compra</span>'} · cobro ${fmtD(r.fecha)} · ${esc(r.estado)} · <b class="num">${clp(r.monto)}</b></div>`).join('')||'<div class="mute">Sin compras este mes.</div>';
     return `<tr class="prr" data-k="${esc(x.k)}"><td><b>${esc(x.nombre)}</b>${x.ficha?'':' <span class="pill">sin ficha</span>'}${x.comp&&!x.pres&&x.ficha?' <span class="pill">sin presupuesto</span>':''}</td>
       <td class="r">${x.ficha?`<input class="pin" data-pid="${esc(x.id)}" inputmode="numeric" value="${x.pres?fmtN(x.pres):''}" placeholder="0">`:'<span class="mute">crea la ficha</span>'}</td>
@@ -815,8 +825,8 @@ function renderPres(){
   // mes a mes: últimos 6 meses
   const base=new Date(today.slice(0,7)+'-01T12:00:00'),ms=[];for(let i=0;i<6;i++){const d=new Date(base);d.setMonth(d.getMonth()-i);ms.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
   if(!ms.includes(mes))ms.push(mes);ms.sort().reverse();
-  const Pt=provs().reduce((t,p)=>t+presDe(p),0);
-  $('prMes').innerHTML=ms.map(m=>{const c=chqs().filter(r=>r.estado!=='anulado'&&r.proveedor&&compraDe(r).slice(0,7)===m).reduce((t,r)=>t+r.monto,0),dl=Pt-c,[yy,mm]=m.split('-');
+  const ex2=prExcl(),Pt=provs().filter(p=>!ex2.has((p.nombre||'').toLowerCase())).reduce((t,p)=>t+presDe(p),0);
+  $('prMes').innerHTML=ms.map(m=>{const c=chqs().filter(r=>r.estado!=='anulado'&&r.proveedor&&!ex2.has(r.proveedor.toLowerCase())&&compraDe(r).slice(0,7)===m).reduce((t,r)=>t+r.monto,0),dl=Pt-c,[yy,mm]=m.split('-');
     return `<tr data-m="${m}" class="${m===mes?'on':''}"><td>${MES[+mm-1]} ${yy}</td><td class="r num">${Pt?clp(Pt):'–'}</td><td class="r num m">${clp(c)}</td><td class="r num" style="color:${Pt&&dl<0?'var(--coral)':Pt?'var(--pos)':'var(--mute)'}">${Pt?clp(dl):'–'}</td><td class="r num">${Pt?Math.round(c/Pt*100)+'%':'–'}</td></tr>`}).join('');
 }
 
@@ -826,8 +836,9 @@ function renderSem(mes){
   const [y,m]=mes.split('-').map(Number),first=`${mes}-01`,last=iso(new Date(y,m,0)),weeks=[];
   for(let w=lunesDe(first);w<=last;w=addD(w,7))weeks.push(w);
   const curW=lunesDe(today),buy={};
-  chqs().forEach(r=>{if(r.estado==='anulado'||!r.proveedor)return;const w=lunesDe(compraDe(r));if(w<weeks[0]||w>weeks[weeks.length-1])return;const k=r.proveedor.toLowerCase();((buy[k]??={})[w]??=0);buy[k][w]+=r.monto});
-  const rows=provs().map(p=>({k:(p.nombre||'').toLowerCase(),nombre:p.nombre,id:p.id,pw:p.pw||{},ficha:true}));
+  const exs=prExcl();
+  chqs().forEach(r=>{if(r.estado==='anulado'||!r.proveedor||exs.has(r.proveedor.toLowerCase()))return;const w=lunesDe(compraDe(r));if(w<weeks[0]||w>weeks[weeks.length-1])return;const k=r.proveedor.toLowerCase();((buy[k]??={})[w]??=0);buy[k][w]+=r.monto});
+  const rows=provs().filter(p=>!exs.has((p.nombre||'').toLowerCase())).map(p=>({k:(p.nombre||'').toLowerCase(),nombre:p.nombre,id:p.id,pw:p.pw||{},ficha:true}));
   const known=new Set(rows.map(r=>r.k));Object.keys(buy).forEach(k=>{if(!known.has(k)){const n=chqs().find(r=>(r.proveedor||'').toLowerCase()===k)?.proveedor||k;rows.push({k,nombre:n,id:null,pw:{},ficha:false})}});
   rows.sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
   $('prWm').textContent=`· ${weeks.length} semanas`;
@@ -835,16 +846,19 @@ function renderSem(mes){
   const cell=(pr,bu,inp)=>`<td class="wc">${inp}<span class="wv${pr>0&&bu>pr?' ex':''}">${bu?clp(bu):'–'}</span></td>`;
   const totP={},totB={};weeks.forEach(w=>{totP[w]=0;totB[w]=0});
   let h=`<thead><tr><th>Proveedor</th>${weeks.map(w=>`<th class="${w===curW?'cur':''}" title="Semana del lunes ${fmtD(w)}">${lab(w)}</th>`).join('')}<th>Total</th></tr></thead><tbody>`;
-  h+=rows.map(r=>{let tp=0,tb=0;const tds=weeks.map(w=>{const pr=+r.pw[w]||0,bu=buy[r.k]?.[w]||0;tp+=pr;tb+=bu;totP[w]+=pr;totB[w]+=bu;
+  const body=rows.map(r=>{let tp=0,tb=0;const tds=weeks.map(w=>{const pr=+r.pw[w]||0,bu=buy[r.k]?.[w]||0;tp+=pr;tb+=bu;totP[w]+=pr;totB[w]+=bu;
       return cell(pr,bu,r.ficha?`<input class="win" inputmode="numeric" data-pid="${esc(r.id)}" data-w="${w}" value="${pr?fmtN(pr):''}" placeholder="0">`:'')}).join('');
     return `<tr><td><b>${esc(r.nombre)}</b>${r.ficha?'':' <span class="pill">sin ficha</span>'}</td>${tds}<td class="wc tc"><b class="num">${tp?clp(tp):'–'}</b><span class="wv${tp>0&&tb>tp?' ex':''}">${tb?clp(tb):'–'}</span></td></tr>`}).join('')||`<tr><td colspan="${weeks.length+2}" class="empty"><b>Sin proveedores</b>Agrega proveedores en Configuración.</td></tr>`;
   const gP=weeks.reduce((t,w)=>t+totP[w],0),gB=weeks.reduce((t,w)=>t+totB[w],0);
-  h+=`<tr class="tot"><td>TOTAL</td>${weeks.map(w=>`<td class="wc"><span class="num">${totP[w]?clp(totP[w]):'–'}</span><span class="wv${totP[w]>0&&totB[w]>totP[w]?' ex':''}">${totB[w]?clp(totB[w]):'–'}</span></td>`).join('')}<td class="wc"><span class="num">${gP?clp(gP):'–'}</span><span class="wv${gP>0&&gB>gP?' ex':''}">${gB?clp(gB):'–'}</span></td></tr></tbody>`;
+  const totRow=`<tr class="tot"><td>TOTAL</td>${weeks.map(w=>`<td class="wc"><span class="num">${totP[w]?clp(totP[w]):'–'}</span><span class="wv${totP[w]>0&&totB[w]>totP[w]?' ex':''}">${totB[w]?clp(totB[w]):'–'}</span></td>`).join('')}<td class="wc"><span class="num">${gP?clp(gP):'–'}</span><span class="wv${gP>0&&gB>gP?' ex':''}">${gB?clp(gB):'–'}</span></td></tr>`;
+  h+=totRow+body+'</tbody>';
   $('prW').innerHTML=h;
 }
 $('prW').addEventListener('change',async e=>{const i=e.target.closest('.win');if(!i)return;const p=provs().find(x=>x.id===i.dataset.pid);if(!p)return;
   let n=money(i.value);n=isFinite(n)&&n>0?Math.round(n):0;const b={...p};delete b.id;const pw={...(p.pw||{})};if(n)pw[i.dataset.w]=n;else delete pw[i.dataset.w];b.pw=pw;
   try{await C('proveedores').doc(p.id).set(b);toast(`${p.nombre} · semana ${fmtD(i.dataset.w).slice(0,5)}: ${n?clp(n):'sin presupuesto'}`,false)}catch(err){toast('No se pudo guardar el presupuesto',false)}renderPres()});
+$('prFl').addEventListener('change',e=>{const k=e.target.dataset?.k;if(!k)return;const ex=prExcl();e.target.checked?ex.delete(k):ex.add(k);prSaveExcl(ex)});
+$('prAll').onclick=()=>prSaveExcl(new Set());$('prNone').onclick=()=>prSaveExcl(new Set(prNames().map(([k])=>k)));
 $('prM').addEventListener('change',renderPres);$('prF').addEventListener('change',renderPres);
 $('prMes').addEventListener('click',e=>{const tr=e.target.closest('tr[data-m]');if(!tr)return;$('prM').value=tr.dataset.m;renderPres();window.scrollTo({top:0,behavior:'smooth'})});
 $('prB').addEventListener('click',e=>{if(e.target.closest('.pin'))return;const tr=e.target.closest('tr.prr');if(!tr)return;const k=tr.dataset.k;prOpen.has(k)?prOpen.delete(k):prOpen.add(k);renderPres()});
