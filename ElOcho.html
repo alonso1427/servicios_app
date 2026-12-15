@@ -97,7 +97,7 @@ mark{background:var(--lime);color:#111;border-radius:3px}
 .empty{padding:36px 0;color:var(--mute);text-align:center}.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
 @media(max-width:700px){.list{font-size:14px}.list thead{display:none}.list tr{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}.list td{border:0;padding:0}.list td:nth-child(1){grid-row:span 3}.list td.hm{display:none}.list td.m{font-size:18px;font-weight:700;text-align:right}}
 </style>
-<nav class="tabs"><a href="#cheques" data-v="cheques">Cheques</a><a href="#balance" data-v="balance">Balance (dueño)</a><a href="#proveedores" data-v="proveedores">Configuración</a><a href="#estadisticas" data-v="estadisticas">Estadísticas de compra</a><a href="#importar" data-v="importar">Importar</a></nav>
+<nav class="tabs"><a href="#cheques" data-v="cheques">Cheques</a><a href="#balance" data-v="balance">Balance (dueño)</a><a href="#proveedores" data-v="proveedores">Configuración</a><a href="#estadisticas" data-v="estadisticas">Estadísticas de compra</a><a href="#presupuesto" data-v="presupuesto">Presupuesto</a><a href="#importar" data-v="importar">Importar</a></nav>
 
 <main>
 <style>
@@ -211,11 +211,11 @@ mark{background:var(--lime);color:#111;border-radius:3px}
   <h2 style="font-size:28px;margin-bottom:6px">Configuración</h2>
   <p class="mute" style="margin:0 0 14px;font-size:14px">Talonarios, trabajadores, unidades de negocio, proyección de ventas y proveedores.</p>
   <details class="chqbox" id="provBox" open><summary>Proveedores <span class="mute" id="pSum" style="font-weight:400"></span></summary><div class="chqin">
-  <form class="pform" id="pform"><label>Nombre *<input id="pN" required></label><label>RUT<input id="pR2"></label><label>Rubro<input id="pRu" list="rubros" placeholder="Carnes, bebidas…"></label><label>Contacto<input id="pC"></label><label>Teléfono<input id="pT" inputmode="tel"></label><span style="display:flex;gap:8px"><button class="btn pri" id="pSave">Agregar</button><button type="button" class="btn" id="pCancel" style="display:none">Cancelar</button></span></form>
+  <form class="pform" id="pform"><label>Nombre *<input id="pN" required></label><label>RUT<input id="pR2"></label><label>Rubro<input id="pRu" list="rubros" placeholder="Carnes, bebidas…"></label><label>Contacto<input id="pC"></label><label>Teléfono<input id="pT" inputmode="tel"></label><label>Presupuesto mensual (CLP)<input id="pPres" inputmode="numeric" placeholder="0"></label><span style="display:flex;gap:8px"><button class="btn pri" id="pSave">Agregar</button><button type="button" class="btn" id="pCancel" style="display:none">Cancelar</button></span></form>
   <datalist id="rubros"></datalist>
   <div id="pMissing"></div>
   <div class="ctrls"><label class="big">Buscar<input id="pQ"></label></div>
-  <div class="scroll"><table class="plist"><thead><tr><th>Nombre</th><th>RUT</th><th>Rubro</th><th>Contacto</th><th class="r">Compras</th><th class="r">Nº</th><th class="r">Pendiente</th><th></th></tr></thead><tbody id="ptb"></tbody></table></div>
+  <div class="scroll"><table class="plist"><thead><tr><th>Nombre</th><th>RUT</th><th>Rubro</th><th>Contacto</th><th class="r">Presup. mensual</th><th class="r">Compras</th><th class="r">Nº</th><th class="r">Pendiente</th><th></th></tr></thead><tbody id="ptb"></tbody></table></div>
   </div></details>
   <details class="chqbox" id="chqBox" open><summary>Talonarios registrados <span class="mute" id="tSum" style="font-weight:400"></span></summary><div class="chqin">
     <p class="mute" style="margin:0 0 10px;font-size:14px">Cuando llegue un talonario nuevo, registra su serie. Al registrar un cheque, el número aparece listo y la app no deja usar un número fuera de la serie ni repetido.</p>
@@ -270,6 +270,23 @@ mark{background:var(--lime);color:#111;border-radius:3px}
   <style>@media(max-width:860px){#sGrid{grid-template-columns:minmax(0,1fr)!important}}</style>
 </section>
 
+<section class="view band wrap" id="v-presupuesto">
+  <h2 style="font-size:28px;margin-bottom:4px">Presupuesto de compras</h2>
+  <p class="mute" style="margin:0 0 14px;font-size:14px">Se controla por <b>fecha de compra</b>, no por fecha de cobro. Escribe el presupuesto mensual de cada proveedor directamente en la tabla (también está en su ficha de Configuración).</p>
+  <div class="ctrls"><label>Mes<input type="month" id="prM"></label><label>Mostrar<select id="prF"><option value="">Todos los proveedores</option><option value="pres">Solo con presupuesto</option><option value="act">Solo con compras en el mes</option><option value="exc">Solo excedidos</option></select></label></div>
+  <div class="kpis" id="prK"></div>
+  <div id="prNote" class="mute" style="font-size:14px;margin:-8px 0 14px"></div>
+  <h3 style="font-size:20px;margin:6px 0 4px">Grilla semanal <span class="mute" id="prWm" style="font-weight:400;font-size:15px"></span></h3>
+  <p class="mute" style="margin:0 0 10px;font-size:14px">Semanas de lunes a domingo que tocan el mes elegido. En cada cuadro: arriba escribes el <b>presupuesto de esa semana</b>; abajo ves lo <b>comprado</b> (por fecha de compra), en <b style="color:var(--coral)">rojo</b> si se pasó. Es independiente del presupuesto mensual.</p>
+  <div class="scroll" style="margin-bottom:6px"><table class="grid" id="prW"></table></div>
+  <h3 style="font-size:20px;margin:30px 0 10px" id="prT">Por proveedor</h3>
+  <div class="scroll"><table class="plist"><thead><tr><th>Proveedor</th><th class="r">Presupuesto</th><th class="r">Comprado</th><th class="r">Delta</th><th style="min-width:130px">% usado</th><th class="r">Compras</th></tr></thead><tbody id="prB"></tbody></table></div>
+  <h3 style="font-size:20px;margin:28px 0 4px">Mes a mes</h3>
+  <p class="mute" style="margin:0 0 10px;font-size:14px">Toca un mes para verlo arriba. Usa el presupuesto actual de cada proveedor.</p>
+  <div class="scroll"><table class="plist"><thead><tr><th>Mes</th><th class="r">Presupuesto</th><th class="r">Comprado</th><th class="r">Delta</th><th class="r">% usado</th></tr></thead><tbody id="prMes"></tbody></table></div>
+  <style>#prB .pin{width:120px;text-align:right;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}#prB tr.prr td:first-child{cursor:pointer}.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-bottom:3px}.pbar i{display:block;height:100%;background:var(--bar)}.pbar i.ex{background:var(--coral)}#prW td.wc{min-width:112px;padding:5px 6px;text-align:right;vertical-align:top}#prW .win{width:100%;box-sizing:border-box;text-align:right;font:inherit;font-size:14px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}#prW .wv{display:block;font-size:13px;margin-top:3px;padding-right:2px}#prW .wv.ex{color:var(--coral);font-weight:700}#prW th.cur{background:var(--lime);color:#111}#prW tr.tot td{font-weight:700;background:var(--card);border-top:2px solid var(--ink)}#prW td.tc{background:var(--card);min-width:100px}#prMes tr{cursor:pointer}#prMes tr.on{background:var(--card);font-weight:600}.prd td{background:var(--card);font-size:14px}</style>
+</section>
+
 <section class="view band wrap" id="v-importar">
   <h2 style="font-size:28px;margin-bottom:6px">Importar desde Google Sheets</h2>
   <p class="mute" style="margin:0 0 14px;max-width:76ch">Funciona con tu hoja <b>Registro de Compras</b> tal como está. Dos formas:<br>1) En la hoja, selecciona todo (Ctrl+A), copia (Ctrl+C) y pega aquí abajo (Ctrl+V). Incluye la fila de títulos.<br>2) O descarga la hoja como CSV (Archivo › Descargar › CSV) y elige el archivo.</p>
@@ -303,6 +320,7 @@ mark{background:var(--lime);color:#111;border-radius:3px}
 <div class="ov" id="ov"><form class="dlg" id="frm">
   <h3 id="eTitle">Registrar cobro</h3>
   <div class="g2">
+    <label>Fecha de compra<input type="date" id="eFc" required></label>
     <label>Fecha de cobro<input type="date" id="eF" required></label>
     <label>Origen<select id="eO"><option>Sociedad</option><option>Rosa Moyano</option><option>Otros cheques</option><option>Efectivo</option></select></label>
     <label>Monto (CLP)<input id="eM" inputmode="numeric" required placeholder="189.252"></label>
@@ -397,7 +415,7 @@ function subscribe(client){client.channel('eo-docs-'+newId()).on('postgres_chang
 function stat(){const st=$('status');if(st)st.textContent=`En línea · ${REAL.cheques.length} cobros`}
 
 /* ---------- vistas ---------- */
-const VIEWS=['cheques','balance','proveedores','estadisticas','importar'];
+const VIEWS=['cheques','balance','proveedores','estadisticas','presupuesto','importar'];
 let view='cheques';
 function balRange(){const w=wkStart(today);$('pD').value=addD(w,-14);$('pH').value=addD(w,27)}
 function route(){keepIds.clear();const prev=view;view=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'cheques';if(view==='balance'&&prev!=='balance')balRange();
@@ -413,13 +431,13 @@ function prep(){
   $('bancos').innerHTML=[...new Set(chqs().map(r=>r.banco).filter(Boolean))].sort().map(v=>`<option value="${esc(v)}">`).join('');
 }
 function render(){prep();
-  if(view==='cheques')renderList();else if(view==='balance')renderBal();else if(view==='proveedores')renderProv();else if(view==='estadisticas')renderStats();else if(view==='importar')showPreset();}
+  if(view==='cheques')renderList();else if(view==='balance')renderBal();else if(view==='proveedores')renderProv();else if(view==='estadisticas')renderStats();else if(view==='presupuesto')renderPres();else if(view==='importar')showPreset();}
 const sum=a=>a.reduce((t,r)=>t+(+r.monto||0),0);
 
 /* ---------- cheques ---------- */
 let limit=200;
 /* columnas: ordenar arrastrando, mostrar u ocultar */
-const COLDEF={chq:[{k:'fecha',l:'Fecha',s:'fecha'},{k:'origen',l:'Origen',s:'origen'},{k:'negocio',l:'Negocio',s:'negocio'},{k:'proveedor',l:'Proveedor',s:'proveedor'},{k:'numero',l:'Nº · Banco',s:'numero'},{k:'monto',l:'Monto',s:'monto',r:1},{k:'estado',l:'Estado',s:'estado'},{k:'anotador',l:'Registró',s:'anotador'},{k:'registro',l:'Registrado',s:'registro'},{k:'nota',l:'Nota'},{k:'foto',l:'Foto'},{k:'del',l:'Eliminar'}],
+const COLDEF={chq:[{k:'fecha',l:'F. cobro',s:'fecha'},{k:'compra',l:'F. compra',s:'compra'},{k:'origen',l:'Origen',s:'origen'},{k:'negocio',l:'Negocio',s:'negocio'},{k:'proveedor',l:'Proveedor',s:'proveedor'},{k:'numero',l:'Nº · Banco',s:'numero'},{k:'monto',l:'Monto',s:'monto',r:1},{k:'estado',l:'Estado',s:'estado'},{k:'anotador',l:'Registró',s:'anotador'},{k:'registro',l:'Registrado',s:'registro'},{k:'nota',l:'Nota'},{k:'foto',l:'Foto'},{k:'del',l:'Eliminar'}],
   bal:[{k:'p',l:'Pendiente',r:1},{k:'Sociedad',l:'Sociedad',r:1},{k:'Rosa Moyano',l:'Rosa M.',r:1},{k:'Otros cheques',l:'Otros',r:1},{k:'Efectivo',l:'Efectivo',r:1},{k:'v',l:'Ventas',r:1},{k:'r',l:'Resultado',r:1},{k:'g',l:'General',r:1}]};
 const COLHIDE0={chq:['nota'],bal:[]};
 const regTs=r=>Date.parse(r.creado||r._upd||'')||0;
@@ -451,7 +469,7 @@ document.addEventListener('drop',e=>{const th=e.target.closest?.('th[data-col]')
 let sortK='fecha',sortD=1;const keepIds=new Set();
 function filtered(){
   const g0=$('fG').value,md=$('fM').value.replace(/\D/g,''),q=$('fQ').value.trim().toLowerCase(),o=$('fO').value,e=$('fE').value,d=$('fD').value,h=$('fH').value;
-  return chqs().filter(r=>(!g0||r.negocio===g0)&&(!md||String(Math.round(r.monto)).includes(md))&&(!o||r.origen===o)&&(!e||r.estado===e||keepIds.has(r.id))&&(!d||r.fecha>=d)&&(!h||r.fecha<=h)&&(!q||[r.proveedor,r.banco,r.numero,r.nota].join(' ').toLowerCase().includes(q))).sort((x,y)=>{let v;if(sortK==='monto')v=x.monto-y.monto;else if(sortK==='registro')v=regTs(x)-regTs(y);else if(sortK==='numero')v=(nOf(x.numero)||0)-(nOf(y.numero)||0);else v=String(x[sortK]).localeCompare(String(y[sortK]),'es');return v*sortD||x.fecha.localeCompare(y.fecha)||y.monto-x.monto});
+  return chqs().filter(r=>(!g0||r.negocio===g0)&&(!md||String(Math.round(r.monto)).includes(md))&&(!o||r.origen===o)&&(!e||r.estado===e||keepIds.has(r.id))&&(!d||r.fecha>=d)&&(!h||r.fecha<=h)&&(!q||[r.proveedor,r.banco,r.numero,r.nota].join(' ').toLowerCase().includes(q))).sort((x,y)=>{let v;if(sortK==='monto')v=x.monto-y.monto;else if(sortK==='registro')v=regTs(x)-regTs(y);else if(sortK==='compra')v=compraDe(x).localeCompare(compraDe(y));else if(sortK==='numero')v=(nOf(x.numero)||0)-(nOf(y.numero)||0);else v=String(x[sortK]).localeCompare(String(y[sortK]),'es');return v*sortD||x.fecha.localeCompare(y.fecha)||y.monto-x.monto});
 }
 function hiMonto(r,md){const s=fmtN(r.monto);if(!md)return '$'+s;const raw=String(Math.round(r.monto)),i=raw.indexOf(md);if(i<0)return '$'+s;
   let out='',k=0,on=false;for(const ch of s){if(ch==='.'){out+=ch;continue}const inside=k>=i&&k<i+md.length;if(inside&&!on){out+='<mark>';on=true}if(!inside&&on){out+='</mark>';on=false}out+=ch;k++}if(on)out+='</mark>';return '$'+out}
@@ -459,7 +477,7 @@ function renderList(){renderChq();renderListas();
   const f=filtered(),md=$('fM').value.replace(/\D/g,'');
   $('fN').textContent=`${f.length} ${f.length===1?'registro':'registros'} · suma`;$('fT').textContent=clp(sum(f.filter(r=>r.estado!=='anulado')));
   const vc=visCols('chq');
-  const cell={fecha:r=>`<td class="num">${DOW[parse(r.fecha).getDay()]} ${fmtD(r.fecha)}</td>`,origen:r=>`<td><span class="tag" style="color:${COL[r.origen]}">${esc(r.origen)}</span></td>`,negocio:r=>`<td class="hm">${esc(r.negocio)}</td>`,proveedor:r=>`<td>${esc(r.proveedor)}</td>`,
+  const cell={compra:r=>`<td class="num">${fmtD(compraDe(r))}${r.compra?'':' <span class="pill" title="Sin fecha de compra: se usa la de cobro">*</span>'}</td>`,fecha:r=>`<td class="num">${DOW[parse(r.fecha).getDay()]} ${fmtD(r.fecha)}</td>`,origen:r=>`<td><span class="tag" style="color:${COL[r.origen]}">${esc(r.origen)}</span></td>`,negocio:r=>`<td class="hm">${esc(r.negocio)}</td>`,proveedor:r=>`<td>${esc(r.proveedor)}</td>`,
     numero:r=>`<td class="hm">${esc([r.numero&&'Nº '+r.numero,r.banco].filter(Boolean).join(' · '))}</td>`,monto:r=>`<td class="r num m">${hiMonto(r,md)}</td>`,estado:r=>`<td class="hm"><span class="tag ${r.estado}">${r.estado}</span></td>`,anotador:r=>`<td class="hm mute">${esc(r.anotador)}</td>`,registro:r=>`<td class="hm mute num">${fmtReg(r)}</td>`,
     nota:r=>`<td class="hm mute" style="max-width:260px">${esc(r.nota)}</td>`,foto:r=>`<td class="hm">${fotoSrc(r)?`<img class="thumb" data-foto="${esc(r.id)}" src="${esc(fotoSrc(r))}" alt="Foto">`:''}</td>`,del:r=>`<td class="hm"><button class="btn sm del" data-del="${esc(r.id)}">Eliminar</button></td>`};
   $('tb').innerHTML=f.slice(0,limit).map(r=>`<tr class="click ${r.estado==='cobrado'?'cob':''}" data-id="${esc(r.id)}"><td><input type="checkbox" class="ck" aria-label="Cobrado" data-pay="${esc(r.id)}" ${r.estado==='cobrado'?'checked':''} ${r.estado==='anulado'?'disabled':''}></td>${vc.map(c=>cell[c.k](r)).join('')}</tr>`).join('')||`<tr><td colspan="${vc.length+1}" class="empty">${chqs().length?'Sin resultados con estos filtros.':'<b>Aún no hay cheques</b>Registra el primero con “+ Registrar cobro” o impórtalos.'}</td></tr>`;
@@ -721,16 +739,16 @@ function renderProv(){renderChq();renderListas();{const ok=demo||unlocked;$('pro
   const known0=new Set(provs().map(p=>(p.nombre||'').toLowerCase())),sinF=[...new Set(chqs().map(r=>r.proveedor).filter(n=>n&&!known0.has(n.toLowerCase())))].map(n=>({nombre:n,rut:'',rubro:'',contacto:'',telefono:'',_sin:1}));
   $('pSum').textContent=`· ${provs().length} con ficha${sinF.length?` · ${sinF.length} sin ficha`:''}`;
   const list=[...provs(),...sinF].filter(p=>!q||[p.nombre,p.rut,p.rubro,p.contacto].join(' ').toLowerCase().includes(q)).sort((a,b)=>(st[(b.nombre||'').toLowerCase()]?.t||0)-(st[(a.nombre||'').toLowerCase()]?.t||0));
-  $('ptb').innerHTML=list.map(p=>{const s=st[(p.nombre||'').toLowerCase()]||{t:0,n:0,p:0};return `<tr><td><b>${esc(p.nombre)}</b>${p._sin?' <span class="pill">sin ficha</span>':''}</td><td>${esc(p.rut)}</td><td>${esc(p.rubro)}</td><td>${esc([p.contacto,p.telefono].filter(Boolean).join(' · '))}</td><td class="r num m">${clp(s.t)}</td><td class="r num">${s.n}</td><td class="r num" style="color:var(--coral)">${s.p?clp(s.p):'–'}</td><td><span style="display:flex;gap:6px;justify-content:flex-end">${p._sin?`<button class="btn sm" data-psin="${esc(p.nombre)}">Crear ficha</button>`:`<button class="btn sm" data-pedit="${esc(p.id)}">Editar</button><button class="btn sm del" data-pdel="${esc(p.id)}">Eliminar</button>`}</span></td></tr>`}).join('')||`<tr><td colspan="8" class="empty"><b>Sin proveedores</b>Agrega el primero con el formulario de arriba.</td></tr>`;
+  $('ptb').innerHTML=list.map(p=>{const s=st[(p.nombre||'').toLowerCase()]||{t:0,n:0,p:0};return `<tr><td><b>${esc(p.nombre)}</b>${p._sin?' <span class="pill">sin ficha</span>':''}</td><td>${esc(p.rut)}</td><td>${esc(p.rubro)}</td><td>${esc([p.contacto,p.telefono].filter(Boolean).join(' · '))}</td><td class="r num">${p.presupuesto?clp(p.presupuesto):'–'}</td><td class="r num m">${clp(s.t)}</td><td class="r num">${s.n}</td><td class="r num" style="color:var(--coral)">${s.p?clp(s.p):'–'}</td><td><span style="display:flex;gap:6px;justify-content:flex-end">${p._sin?`<button class="btn sm" data-psin="${esc(p.nombre)}">Crear ficha</button>`:`<button class="btn sm" data-pedit="${esc(p.id)}">Editar</button><button class="btn sm del" data-pdel="${esc(p.id)}">Eliminar</button>`}</span></td></tr>`}).join('')||`<tr><td colspan="9" class="empty"><b>Sin proveedores</b>Agrega el primero con el formulario de arriba.</td></tr>`;
   const known=new Set(provs().map(p=>(p.nombre||'').toLowerCase())),miss=[...new Set(chqs().map(r=>r.proveedor).filter(n=>n&&!known.has(n.toLowerCase())))];
   $('pMissing').innerHTML=miss.length?`<p style="background:var(--card);border-radius:10px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center">${miss.length} proveedores aparecen en cheques pero no tienen ficha.<button class="btn sm" id="pAddMiss">Crear sus fichas</button></p>`:'';
   $('rubros').innerHTML=[...new Set(provs().map(p=>p.rubro).filter(Boolean))].map(v=>`<option value="${esc(v)}">`).join('');
 }
 $('pQ').addEventListener('input',renderProv);
 const pFields=[['pN','nombre'],['pR2','rut'],['pRu','rubro'],['pC','contacto'],['pT','telefono']];
-function provForm(p){provEdit=p;pFields.forEach(([i,k])=>$(i).value=p?.[k]||'');$('pSave').textContent=p&&p.id?'Guardar cambios':'Agregar';$('pCancel').style.display=p?'':'none';if(p)$('pN').focus()}
+function provForm(p){provEdit=p;pFields.forEach(([i,k])=>$(i).value=p?.[k]||'');$('pPres').value=p?.presupuesto?fmtN(p.presupuesto):'';$('pSave').textContent=p&&p.id?'Guardar cambios':'Agregar';$('pCancel').style.display=p?'':'none';if(p)$('pN').focus()}
 $('pCancel').onclick=()=>provForm(null);
-$('pform').addEventListener('submit',async e=>{e.preventDefault();const b={};pFields.forEach(([i,k])=>b[k]=$(i).value.trim());if(!b.nombre)return;
+$('pform').addEventListener('submit',async e=>{e.preventDefault();const b={};pFields.forEach(([i,k])=>b[k]=$(i).value.trim());if(!b.nombre)return;{const pr=money($('pPres').value);b.presupuesto=isFinite(pr)&&pr>0?Math.round(pr):0;if(provEdit?.pw)b.pw=provEdit.pw}
   try{if(provEdit&&provEdit.id)await C('proveedores').doc(provEdit.id).set(b);else await C('proveedores').add(b);toast(provEdit?'Proveedor actualizado':'Proveedor agregado',false);provForm(null)}catch(err){toast('No se pudo guardar',false)}});
 document.addEventListener('click',async e=>{
   if(e.target.id==='pAddMiss'){const known=new Set(provs().map(p=>(p.nombre||'').toLowerCase()));const miss=[...new Set(chqs().map(r=>r.proveedor).filter(n=>n&&!known.has(n.toLowerCase())))];
@@ -762,11 +780,83 @@ function renderStats(){
 ['sD','sH','sO','sRu','sG'].forEach(i=>$(i).addEventListener('change',renderStats));
 $('rank').addEventListener('click',e=>{const b=e.target.closest('.rk');if(!b)return;selProv=selProv===b.dataset.prov?'':b.dataset.prov;renderStats()});
 
+
+/* ---------- presupuesto (por fecha de compra) ---------- */
+const compraDe=r=>r.compra||r.fecha;
+const presDe=p=>Math.max(0,Math.round(+p.presupuesto||0));
+const prOpen=new Set();
+function presData(mes){
+  const m={};
+  provs().forEach(p=>{const k=(p.nombre||'').toLowerCase();m[k]={k,nombre:p.nombre,id:p.id,pres:presDe(p),comp:0,n:0,list:[],ficha:true}});
+  chqs().forEach(r=>{if(r.estado==='anulado'||!r.proveedor||compraDe(r).slice(0,7)!==mes)return;const k=r.proveedor.toLowerCase();const s=m[k]??={k,nombre:r.proveedor,id:null,pres:0,comp:0,n:0,list:[],ficha:false};s.comp+=r.monto;s.n++;s.list.push(r)});
+  return Object.values(m);
+}
+function renderPres(){
+  if(!$('prM').value)$('prM').value=today.slice(0,7);
+  const mes=$('prM').value||today.slice(0,7),fl=$('prF').value,all=presData(mes);
+  const P=all.reduce((t,x)=>t+x.pres,0),Cm=all.reduce((t,x)=>t+x.comp,0),sinP=all.filter(x=>!x.pres).reduce((t,x)=>t+x.comp,0),D=P-Cm;
+  renderSem(mes);
+  const [y,mo]=mes.split('-');$('prT').textContent=`Por proveedor · ${MES[+mo-1]} ${y}`;
+  $('prK').innerHTML=`<div class="kpi"><b class="num">${clp(P)}</b><span>Presupuesto del mes</span></div><div class="kpi"><b class="num">${clp(Cm)}</b><span>Comprado (fecha de compra)</span></div><div class="kpi"><b class="num" style="color:${D<0?'var(--coral)':'var(--pos)'}">${clp(D)}</b><span>Delta · ${D<0?'excedido':'disponible'}</span></div><div class="kpi"><b class="num">${P?Math.round(Cm/P*100)+'%':'–'}</b><span>del presupuesto usado</span></div>`;
+  const legacy=chqs().filter(r=>!r.compra&&r.estado!=='anulado'&&r.fecha.slice(0,7)===mes).length,notes=[];
+  if(sinP>0)notes.push(`Incluye ${clp(sinP)} comprados a proveedores sin presupuesto.`);
+  if(legacy)notes.push(`${legacy} cobro${legacy===1?'':'s'} de este mes no tiene${legacy===1?'':'n'} fecha de compra y se cuenta${legacy===1?'':'n'} por su fecha de cobro (ábrelo${legacy===1?'':'s'} y completa la fecha de compra).`);
+  $('prNote').textContent=notes.join(' ');
+  const pct=x=>x.pres?x.comp/x.pres:0;
+  let rows=all.filter(x=>fl==='pres'?x.pres>0:fl==='act'?x.comp>0:fl==='exc'?(x.pres>0&&x.comp>x.pres):true);
+  rows.sort((a,b)=>(b.pres>0)-(a.pres>0)||(a.pres>0?pct(b)-pct(a):b.comp-a.comp)||a.nombre.localeCompare(b.nombre,'es'));
+  $('prB').innerHTML=rows.map(x=>{const dl=x.pres-x.comp,pc=Math.round(pct(x)*100),ex=x.pres>0&&x.comp>x.pres,op=prOpen.has(x.k);
+    const det=x.list.sort((a,b)=>compraDe(b).localeCompare(compraDe(a))).map(r=>`<div>${fmtD(compraDe(r))}${r.compra?'':' <span class="pill">sin fecha de compra</span>'} · cobro ${fmtD(r.fecha)} · ${esc(r.estado)} · <b class="num">${clp(r.monto)}</b></div>`).join('')||'<div class="mute">Sin compras este mes.</div>';
+    return `<tr class="prr" data-k="${esc(x.k)}"><td><b>${esc(x.nombre)}</b>${x.ficha?'':' <span class="pill">sin ficha</span>'}${x.comp&&!x.pres&&x.ficha?' <span class="pill">sin presupuesto</span>':''}</td>
+      <td class="r">${x.ficha?`<input class="pin" data-pid="${esc(x.id)}" inputmode="numeric" value="${x.pres?fmtN(x.pres):''}" placeholder="0">`:'<span class="mute">crea la ficha</span>'}</td>
+      <td class="r num m">${clp(x.comp)}</td><td class="r num" style="color:${ex?'var(--coral)':x.pres?'var(--pos)':'var(--mute)'}">${x.pres?clp(dl):'–'}</td>
+      <td>${x.pres?`<div class="pbar"><i class="${ex?'ex':''}" style="width:${Math.min(100,pc)}%"></i></div><span class="num" style="font-size:13px;${ex?'color:var(--coral)':''}">${pc}%${ex?' · excedido':''}</span>`:'<span class="mute">–</span>'}</td><td class="r num">${x.n}</td></tr>
+      ${op?`<tr class="prd"><td colspan="6">${det}</td></tr>`:''}`}).join('')||'<tr><td colspan="6" class="empty"><b>Sin proveedores</b>Agrega proveedores en Configuración.</td></tr>';
+  // mes a mes: últimos 6 meses
+  const base=new Date(today.slice(0,7)+'-01T12:00:00'),ms=[];for(let i=0;i<6;i++){const d=new Date(base);d.setMonth(d.getMonth()-i);ms.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
+  if(!ms.includes(mes))ms.push(mes);ms.sort().reverse();
+  const Pt=provs().reduce((t,p)=>t+presDe(p),0);
+  $('prMes').innerHTML=ms.map(m=>{const c=chqs().filter(r=>r.estado!=='anulado'&&r.proveedor&&compraDe(r).slice(0,7)===m).reduce((t,r)=>t+r.monto,0),dl=Pt-c,[yy,mm]=m.split('-');
+    return `<tr data-m="${m}" class="${m===mes?'on':''}"><td>${MES[+mm-1]} ${yy}</td><td class="r num">${Pt?clp(Pt):'–'}</td><td class="r num m">${clp(c)}</td><td class="r num" style="color:${Pt&&dl<0?'var(--coral)':Pt?'var(--pos)':'var(--mute)'}">${Pt?clp(dl):'–'}</td><td class="r num">${Pt?Math.round(c/Pt*100)+'%':'–'}</td></tr>`}).join('');
+}
+
+/* grilla semanal: filas = proveedores, columnas = semanas (lunes a domingo) */
+const lunesDe=s=>addD(s,-((parse(s).getDay()+6)%7));   // semanas de lunes a domingo
+function renderSem(mes){
+  const [y,m]=mes.split('-').map(Number),first=`${mes}-01`,last=iso(new Date(y,m,0)),weeks=[];
+  for(let w=lunesDe(first);w<=last;w=addD(w,7))weeks.push(w);
+  const curW=lunesDe(today),buy={};
+  chqs().forEach(r=>{if(r.estado==='anulado'||!r.proveedor)return;const w=lunesDe(compraDe(r));if(w<weeks[0]||w>weeks[weeks.length-1])return;const k=r.proveedor.toLowerCase();((buy[k]??={})[w]??=0);buy[k][w]+=r.monto});
+  const rows=provs().map(p=>({k:(p.nombre||'').toLowerCase(),nombre:p.nombre,id:p.id,pw:p.pw||{},ficha:true}));
+  const known=new Set(rows.map(r=>r.k));Object.keys(buy).forEach(k=>{if(!known.has(k)){const n=chqs().find(r=>(r.proveedor||'').toLowerCase()===k)?.proveedor||k;rows.push({k,nombre:n,id:null,pw:{},ficha:false})}});
+  rows.sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+  $('prWm').textContent=`· ${weeks.length} semanas`;
+  const lab=w=>{const e=addD(w,6);return fmtD(w).slice(0,5)+' – '+fmtD(e).slice(0,5)};
+  const cell=(pr,bu,inp)=>`<td class="wc">${inp}<span class="wv${pr>0&&bu>pr?' ex':''}">${bu?clp(bu):'–'}</span></td>`;
+  const totP={},totB={};weeks.forEach(w=>{totP[w]=0;totB[w]=0});
+  let h=`<thead><tr><th>Proveedor</th>${weeks.map(w=>`<th class="${w===curW?'cur':''}" title="Semana del lunes ${fmtD(w)}">${lab(w)}</th>`).join('')}<th>Total</th></tr></thead><tbody>`;
+  h+=rows.map(r=>{let tp=0,tb=0;const tds=weeks.map(w=>{const pr=+r.pw[w]||0,bu=buy[r.k]?.[w]||0;tp+=pr;tb+=bu;totP[w]+=pr;totB[w]+=bu;
+      return cell(pr,bu,r.ficha?`<input class="win" inputmode="numeric" data-pid="${esc(r.id)}" data-w="${w}" value="${pr?fmtN(pr):''}" placeholder="0">`:'')}).join('');
+    return `<tr><td><b>${esc(r.nombre)}</b>${r.ficha?'':' <span class="pill">sin ficha</span>'}</td>${tds}<td class="wc tc"><b class="num">${tp?clp(tp):'–'}</b><span class="wv${tp>0&&tb>tp?' ex':''}">${tb?clp(tb):'–'}</span></td></tr>`}).join('')||`<tr><td colspan="${weeks.length+2}" class="empty"><b>Sin proveedores</b>Agrega proveedores en Configuración.</td></tr>`;
+  const gP=weeks.reduce((t,w)=>t+totP[w],0),gB=weeks.reduce((t,w)=>t+totB[w],0);
+  h+=`<tr class="tot"><td>TOTAL</td>${weeks.map(w=>`<td class="wc"><span class="num">${totP[w]?clp(totP[w]):'–'}</span><span class="wv${totP[w]>0&&totB[w]>totP[w]?' ex':''}">${totB[w]?clp(totB[w]):'–'}</span></td>`).join('')}<td class="wc"><span class="num">${gP?clp(gP):'–'}</span><span class="wv${gP>0&&gB>gP?' ex':''}">${gB?clp(gB):'–'}</span></td></tr></tbody>`;
+  $('prW').innerHTML=h;
+}
+$('prW').addEventListener('change',async e=>{const i=e.target.closest('.win');if(!i)return;const p=provs().find(x=>x.id===i.dataset.pid);if(!p)return;
+  let n=money(i.value);n=isFinite(n)&&n>0?Math.round(n):0;const b={...p};delete b.id;const pw={...(p.pw||{})};if(n)pw[i.dataset.w]=n;else delete pw[i.dataset.w];b.pw=pw;
+  try{await C('proveedores').doc(p.id).set(b);toast(`${p.nombre} · semana ${fmtD(i.dataset.w).slice(0,5)}: ${n?clp(n):'sin presupuesto'}`,false)}catch(err){toast('No se pudo guardar el presupuesto',false)}renderPres()});
+$('prM').addEventListener('change',renderPres);$('prF').addEventListener('change',renderPres);
+$('prMes').addEventListener('click',e=>{const tr=e.target.closest('tr[data-m]');if(!tr)return;$('prM').value=tr.dataset.m;renderPres();window.scrollTo({top:0,behavior:'smooth'})});
+$('prB').addEventListener('click',e=>{if(e.target.closest('.pin'))return;const tr=e.target.closest('tr.prr');if(!tr)return;const k=tr.dataset.k;prOpen.has(k)?prOpen.delete(k):prOpen.add(k);renderPres()});
+$('prB').addEventListener('change',async e=>{const i=e.target.closest('.pin');if(!i)return;const p=provs().find(x=>x.id===i.dataset.pid);if(!p)return;
+  let n=money(i.value);n=isFinite(n)&&n>0?Math.round(n):0;const b={...p};delete b.id;b.presupuesto=n;
+  try{await C('proveedores').doc(p.id).set(b);toast(`Presupuesto de ${p.nombre}: ${n?clp(n)+' al mes':'sin presupuesto'}`,false)}catch(err){toast('No se pudo guardar el presupuesto',false)}renderPres()});
+
 /* ---------- editor de cheque ---------- */
 let editing=null,ctx='cheques',newFoto=null,dropFoto=false;
 function openEd(r,c){ctx=c||'cheques';editing=r||null;newFoto=null;dropFoto=false;$('ePh').style.display='none';
   $('eTitle').textContent=r?'Editar cobro':'Registrar cobro';
-  $('eF').value=r?.fecha||today;$('eO').value=r?.origen||'Sociedad';$('eM').value=r?fmtN(r.monto):'';$('eE').value=r?.estado||'pendiente';
+  $('eF').value=r?.fecha||today;$('eFc').value=r?(r.compra||r.fecha):today;$('eO').value=r?.origen||'Sociedad';$('eM').value=r?fmtN(r.monto):'';$('eE').value=r?.estado||'pendiente';
   fillFormLists(r);$('eP').value=r?.proveedor||'';setBank('eB',r?.banco||'');$('eN').value=r?.numero||'';numTouched=false;numPrefill();$('eNo').value=r?.nota||'';$('eR').value='0';$('eFoto').value='';
   showPrev(r?fotoSrc(r):'');$('repWrap').style.display=r?'none':'';$('delBtn').style.display=r&&ctx==='cheques'?'':'none';$('eErr').textContent='';
   const canFoto=demo||!!assets;$('fotoWrap').querySelector('label').style.display=canFoto?'inline-flex':'none';$('fotoNote').textContent=canFoto?'':'Tu acceso no permite subir fotos aquí.';
@@ -792,7 +882,7 @@ $('frm').addEventListener('submit',async e=>{e.preventDefault();
       const g=$('ePgo');g&&(g.onclick=()=>{close()});$('eP').focus();return $('eErr').textContent='Proveedor no válido: debe estar en el listado.'}
     if(ficha)$('eP').value=ficha.nombre;
   }
-  const base={fecha:$('eF').value,origen:$('eO').value,monto:Math.round(m),estado:$('eE').value,proveedor:$('eP').value.trim(),banco:getBank('eB'),numero:$('eN').value.trim(),nota:$('eNo').value.trim(),foto:editing?.foto||'',editado:new Date().toISOString()};if(editing&&editing.creado)base.creado=editing.creado;
+  const base={compra:$('eFc').value,fecha:$('eF').value,origen:$('eO').value,monto:Math.round(m),estado:$('eE').value,proveedor:$('eP').value.trim(),banco:getBank('eB'),numero:$('eN').value.trim(),nota:$('eNo').value.trim(),foto:editing?.foto||'',editado:new Date().toISOString()};if(editing&&editing.creado)base.creado=editing.creado;
   if(dropFoto)base.foto='';
   const anot=$('eA').value===NEW?$('eAO').value.trim():$('eA').value;if(!anot)return $('eErr').textContent='Elige quién registra el cobro.';
   base.anotador=anot;base.negocio=$('eG').value||mainNeg();
