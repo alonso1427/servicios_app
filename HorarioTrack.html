@@ -40,13 +40,23 @@
   .pincel i { width:16px; height:16px; border-radius:50%; background:var(--c); }
   .pincel[aria-pressed=true] { border-color:var(--c); background:color-mix(in srgb,var(--c) 22%,var(--surface2)); }
   .scroll { overflow-x:auto; }
-  .grilla { width:100%; min-width:720px; border-collapse:separate; border-spacing:3px; table-layout:fixed; user-select:none; -webkit-user-select:none; }
-  .grilla th { color:var(--muted); font-weight:600; font-size:.82rem; padding:4px; text-align:center; }
-  .grilla th:first-child { width:54px; font-family:'DM Mono',monospace; font-weight:400; position:sticky; left:0; background:var(--surface); z-index:1; }
-  .grilla td { padding:0; height:32px; }
-  .celda { display:flex; gap:2px; width:100%; height:32px; background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:2px; cursor:pointer; overflow:hidden; }
+  .salas { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .salas button { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:9px 14px; font-weight:600; font-size:.9rem; cursor:pointer; color:var(--muted); }
+  .salas button.on { background:var(--accent); border-color:var(--accent); color:#111; }
+  .grilla { display:grid; grid-template-columns:54px repeat(7,minmax(92px,1fr)); gap:0 4px; min-width:720px; user-select:none; -webkit-user-select:none; }
+  .grilla h3 { height:28px; color:var(--muted); font-weight:600; font-size:.82rem; text-align:center; }
+  .horas { position:sticky; left:0; z-index:3; background:var(--surface); padding-top:28px; }
+  .horas span { display:flex; align-items:center; justify-content:center; height:35px; color:var(--muted); font:400 .82rem 'DM Mono',monospace; }
+  .dia { position:relative; }
+  .celda { display:block; width:100%; height:32px; margin-bottom:3px; background:var(--surface2); border:1px solid var(--border); border-radius:6px; cursor:pointer; }
   .celda:hover { border-color:#777; }
-  .celda span { flex:1 1 0; min-width:0; border-radius:4px; background:var(--c); color:#111; font-size:.72rem; font-weight:600; display:flex; align-items:center; justify-content:center; overflow:hidden; white-space:nowrap; }
+  .capa { position:absolute; inset:28px 0 0; pointer-events:none; z-index:1; }
+  .bloque { position:absolute; border-radius:7px; background:var(--c); color:#111; font-size:.74rem; font-weight:600; line-height:1.25; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; overflow:hidden; padding:0 2px; }
+  .bloque small { font-weight:500; font-size:.68rem; white-space:nowrap; }
+  .marcas { display:flex; flex-wrap:wrap; gap:8px 16px; }
+  .marcas label { display:flex; align-items:center; gap:7px; color:var(--text); font-size:.92rem; }
+  .marcas input { width:18px; height:18px; accent-color:var(--accent); }
+  fieldset { border:none; display:grid; gap:7px; } legend { font-size:.82rem; color:var(--muted); margin-bottom:7px; }
   .tabla { width:100%; border-collapse:collapse; font-size:.92rem; }
   .tabla th { text-align:left; color:var(--muted); font-weight:500; font-size:.78rem; padding:6px 8px; border-bottom:1px solid var(--border); white-space:nowrap; }
   .tabla td { padding:10px 8px; border-bottom:1px solid var(--border); white-space:nowrap; }
@@ -98,8 +108,8 @@ const plata = n => '$' + Math.round(n).toLocaleString('es-CL');
 const num = n => Number(n).toLocaleString('es-CL', { maximumFractionDigits: 2 });
 const hh = h => String(h).padStart(2, '0') + ':00';
 
-let clave = '', negocios = [], empleados = [], bloques = new Set();
-let vista = 'todos', pincel = null;
+let clave = '', negocios = [], salas = [], empleados = [], bloques = new Map(); // bloque → sala
+let vista = 'todos', salaVista = null, pincel = null;
 const llave = (e, d, h) => `${e}|${d}|${h}`;
 
 /* ---------- Conexión ---------- */
@@ -113,6 +123,9 @@ function explicar(e) {
   if (m.includes('CLAVE_INCORRECTA')) return 'La clave cambió. Sal y vuelve a entrar.';
   if (m.includes('hor_negocios_nombre_key')) return 'Ya existe un negocio con ese nombre.';
   if (m.includes('foreign key')) return 'No se pudo: el negocio todavía tiene empleados o el empleado ya no existe.';
+  if (m.includes('hor_salas_nombre_key')) return 'Ya existe una sala con ese nombre en este negocio.';
+  if (m.includes('ULTIMA_SALA')) return 'El negocio debe tener al menos una sala.';
+  if (m.includes('SALA_CON_HORAS')) return 'Primero quita las horas marcadas en esta sala.';
   if (m.includes('NO_EXISTE')) return 'Ese registro ya no existe. Presiona Actualizar.';
   if (e.code === 'PGRST202') return 'Falta ejecutar el archivo SQL en Supabase.';
   return 'No se pudo guardar. Revisa tu conexión e intenta de nuevo.';
@@ -126,17 +139,21 @@ async function cargar() {
   const d = await rpc('hor_leer', { p: clave });
   negocios = d.negocios.map(n => ({ ...n, semanas_mes: +n.semanas_mes, descuento: +n.descuento }));
   empleados = d.empleados.map(e => ({ ...e, horas_sem: +e.horas_sem, sueldo_mes: +e.sueldo_mes }));
-  bloques = new Set(d.bloques.map(b => llave(b.empleado_id, b.dia, b.hora)));
+  salas = d.salas;
+  bloques = new Map(d.bloques.map(b => [llave(b.empleado_id, b.dia, b.hora), b.sala_id]));
   if (vista !== 'todos' && !negocios.some(n => n.id === vista)) vista = 'todos';
   pintarTodo();
 }
 
 /* ---------- Cálculos ---------- */
 const delNegocio = id => empleados.filter(e => e.negocio_id === id);
+const salasDe = id => salas.filter(s => s.negocio_id === id);
+const tieneHoras = (e, s) => { for (const [k, v] of bloques) if (v === s && k.startsWith(e.id + '|')) return true; return false; };
+const deSala = s => delNegocio(s.negocio_id).filter(e => e.salas.includes(s.id) || tieneHoras(e, s.id));
 function calcular(e) {
   const n = negocios.find(x => x.id === e.negocio_id);
   let horario = 0;
-  for (const k of bloques) if (k.startsWith(e.id + '|')) horario++;
+  for (const k of bloques.keys()) if (k.startsWith(e.id + '|')) horario++;
   const horas = e.horas_sem, sueldo = e.sueldo_mes;
   return { horario, horas, sueldo, liquido: sueldo * (1 - n.descuento / 100), valorHora: horas ? sueldo / (horas * n.semanas_mes) : null };
 }
@@ -169,67 +186,103 @@ function pintarResumen() {
 }
 
 function pintarNegocio(n) {
-  const emps = delNegocio(n.id);
+  const lista = salasDe(n.id), sala = lista.find(s => s.id === salaVista) || lista[0];
+  salaVista = sala.id;
+  const emps = deSala(sala);
   if (!emps.some(e => e.id === pincel)) pincel = emps[0]?.id ?? null;
   $('main').innerHTML = `<div id="kpis"></div>
-  <section class="card"><div class="cab"><h2>Horario semanal</h2><button class="btn sec sm" id="bNegocio">Ajustes del negocio</button></div>
+  <section class="card"><div class="cab"><h2>Horario semanal</h2><div class="acts"><button class="btn sec sm" id="bSala">Editar sala</button><button class="btn sec sm" id="bNegocio">Ajustes del negocio</button></div></div>
+    <div class="salas" role="group" aria-label="Sala">${lista.map(s => `<button data-s="${s.id}"${s === sala ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}>${esc(s.nombre)}</button>`).join('')}<button id="bNuevaSala">+ Sala</button></div>
     ${emps.length ? `<p class="mute">Elige un empleado y marca sus horas. Con el mouse puedes arrastrar; si vuelves a tocar una hora, se quita.</p>
     <div class="pinceles">${emps.map(e => `<button class="pincel" data-p="${e.id}" style="--c:${e.color}"><i></i>${esc(e.nombre)}</button>`).join('')}</div>
-    <div class="scroll"><table class="grilla" id="grilla"></table></div>` : `<p class="vacio">Agrega el primer empleado para armar el horario.</p>`}
+    <div class="scroll"><div class="grilla" id="grilla"></div></div>` : `<p class="vacio">Nadie trabaja en ${esc(sala.nombre)} todavía. Agrega un empleado, o edita uno de la lista y marca esta sala.</p>`}
   </section>
-  <section class="card"><div class="cab"><h2>Empleados y sueldos</h2><button class="btn sm" id="bEmpleado">+ Empleado</button></div>
+  <section class="card"><div class="cab"><h2>Empleados y sueldos de ${esc(n.nombre)}</h2><button class="btn sm" id="bEmpleado">+ Empleado</button></div>
     <div class="scroll" id="sueldos"></div></section>`;
   $('bNegocio').onclick = () => editarNegocio(n);
+  $('bSala').onclick = () => editarSala(sala, n);
+  $('bNuevaSala').onclick = () => editarSala(null, n);
   $('bEmpleado').onclick = () => editarEmpleado(null, n);
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { salaVista = b.dataset.s; pintarNegocio(n); });
   const marcar = () => document.querySelectorAll('.pincel').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === pincel));
   document.querySelectorAll('.pincel').forEach(b => b.onclick = () => { pincel = b.dataset.p; marcar(); });
   marcar();
-  if (emps.length) armarGrilla(n, emps);
+  if (emps.length) armarGrilla(n, sala, emps);
   pintarTotales(n);
 }
-
 const diferencia = c => c.horario === c.horas ? 'Completo' : c.horario < c.horas ? `Faltan ${num(c.horas - c.horario)}` : `Sobran ${num(c.horario - c.horas)}`;
 function pintarTotales(n) {
   const emps = delNegocio(n.id), t = sumar(emps);
   $('kpis').innerHTML = kpis(t);
   $('sueldos').innerHTML = emps.length ? `<table class="tabla">
     <thead><tr><th>Nombre</th><th class="n">Horas/sem</th><th class="n">Marcadas</th><th class="n">Diferencia</th><th class="n">Sueldo mensual</th><th class="n">Líquido</th><th class="n">Valor hora</th><th></th></tr></thead>
-    <tbody>${emps.map(e => { const c = calcular(e); return `<tr><td><i class="punto" style="--c:${e.color}"></i>${esc(e.nombre)}</td><td class="n">${num(c.horas)}</td><td class="n">${num(c.horario)}</td><td class="n">${diferencia(c)}</td><td class="n">${plata(c.sueldo)}</td><td class="n">${plata(c.liquido)}</td><td class="n">${c.valorHora === null ? "–" : plata(c.valorHora)}</td><td class="n"><button class="btn sec sm" data-e="${e.id}" aria-label="Editar a ${esc(e.nombre)}">Editar</button></td></tr>`; }).join('')}</tbody>
+    <tbody>${emps.map(e => { const c = calcular(e); return `<tr><td><i class="punto" style="--c:${e.color}"></i>${esc(e.nombre)}<br><small class="mute">${esc(salasDe(n.id).filter(s => e.salas.includes(s.id)).map(s => s.nombre).join(", ") || "Sin sala")}</small></td><td class="n">${num(c.horas)}</td><td class="n">${num(c.horario)}</td><td class="n">${diferencia(c)}</td><td class="n">${plata(c.sueldo)}</td><td class="n">${plata(c.liquido)}</td><td class="n">${c.valorHora === null ? "–" : plata(c.valorHora)}</td><td class="n"><button class="btn sec sm" data-e="${e.id}" aria-label="Editar a ${esc(e.nombre)}">Editar</button></td></tr>`; }).join('')}</tbody>
     <tfoot><tr><td>Total</td><td class="n">${num(t.horas)}</td><td class="n">${num(t.horario)}</td><td></td><td class="n">${plata(t.sueldo)}</td><td class="n">${plata(t.liquido)}</td><td></td><td></td></tr></tfoot></table>
     <p class="mute" style="margin-top:10px">Líquido = sueldo menos ${num(n.descuento)}%. Valor hora = sueldo ÷ (horas por semana × ${num(n.semanas_mes)} semanas). Marcar el horario no cambia el sueldo.</p>` : `<p class="vacio">Sin empleados todavía.</p>`;
   $('sueldos').querySelectorAll('[data-e]').forEach(b => b.onclick = () => editarEmpleado(empleados.find(e => e.id === b.dataset.e), n));
 }
 
 /* ---------- Grilla ---------- */
-function rellenarCelda(b, emps) {
-  const d = +b.dataset.d, h = +b.dataset.h, aqui = emps.filter(e => bloques.has(llave(e.id, d, h)));
-  b.innerHTML = aqui.map(e => `<span style="--c:${e.color}">${esc(aqui.length > 2 ? e.nombre.slice(0, 1) : e.nombre)}</span>`).join('');
-  b.setAttribute('aria-label', `${DIAS[d - 1]} ${hh(h)}: ${aqui.map(e => e.nombre).join(', ') || 'nadie'}`);
+const ALTO = 35; // celda (32) + separación (3)
+// Une las horas seguidas de cada persona y reparte columnas entre quienes coinciden.
+function tramosDelDia(d, sala, emps) {
+  const tramos = [];
+  for (const e of emps) {
+    let t = null;
+    for (let h = 0; h < 24; h++) {
+      if (bloques.get(llave(e.id, d, h)) !== sala.id) { t = null; continue; }
+      if (t) t.fin = h + 1; else tramos.push(t = { e, ini: h, fin: h + 1 });
+    }
+  }
+  tramos.sort((a, b) => a.ini - b.ini);
+  let grupo = [], hasta = 0;
+  const cerrar = () => { const n = Math.max(0, ...grupo.map(t => t.col + 1)); grupo.forEach(t => t.cols = n); grupo = []; };
+  for (const t of tramos) {
+    if (t.ini >= hasta) cerrar();
+    t.col = 0;
+    while (grupo.some(o => o.col === t.col && o.fin > t.ini)) t.col++;
+    grupo.push(t); hasta = Math.max(hasta, t.fin);
+  }
+  cerrar();
+  return tramos;
 }
-function armarGrilla(n, emps) {
+function pintarDia(col, sala, emps, ini) {
+  const d = +col.dataset.dia;
+  col.querySelector('.capa').innerHTML = tramosDelDia(d, sala, emps).map(t => {
+    const horas = t.fin - t.ini;
+    return `<div class="bloque" style="--c:${t.e.color};top:${(t.ini - ini) * ALTO}px;height:${horas * ALTO - 3}px;left:calc(${100 * t.col / t.cols}% + 1px);width:calc(${100 / t.cols}% - 2px)"><span>${esc(t.e.nombre)}</span>${horas > 1 ? `<small>${t.ini}–${t.fin} h</small>` : ''}</div>`;
+  }).join('');
+  col.querySelectorAll('.celda').forEach(b => {
+    const aqui = emps.filter(e => bloques.get(llave(e.id, d, +b.dataset.h)) === sala.id);
+    b.setAttribute('aria-label', `${DIAS[d - 1]} ${hh(+b.dataset.h)}: ${aqui.map(e => e.nombre).join(', ') || 'nadie'}`);
+  });
+}
+function armarGrilla(n, sala, emps) {
   // Si hay horas marcadas fuera del rango del negocio, se muestran igual.
-  const ids = new Set(emps.map(e => e.id));
-  const usadas = [...bloques].map(k => k.split('|')).filter(k => ids.has(k[0])).map(k => +k[2]);
+  const usadas = [...bloques].filter(([, s]) => s === sala.id).map(([k]) => +k.split('|')[2]);
   const ini = Math.min(n.hora_ini, ...usadas), fin = Math.max(n.hora_fin, ...usadas);
-  let html = `<thead><tr><th></th>${DIAS.map(d => `<th scope="col">${d}</th>`).join('')}</tr></thead><tbody>`;
-  for (let h = ini; h <= fin; h++) html += `<tr><th scope="row">${hh(h)}</th>${DIAS.map((_, i) => `<td><button class="celda" data-d="${i + 1}" data-h="${h}"></button></td>`).join('')}</tr>`;
-  const g = $('grilla'); g.innerHTML = html + '</tbody>';
-  g.querySelectorAll('.celda').forEach(b => rellenarCelda(b, emps));
+  const horas = Array.from({ length: fin - ini + 1 }, (_, i) => ini + i);
+  const g = $('grilla');
+  g.innerHTML = `<div class="horas">${horas.map(h => `<span>${hh(h)}</span>`).join('')}</div>` + DIAS.map((nombre, i) =>
+    `<div class="dia" data-dia="${i + 1}"><h3>${nombre}</h3>${horas.map(h => `<button class="celda" data-d="${i + 1}" data-h="${h}"></button>`).join('')}<div class="capa"></div></div>`).join('');
+  g.querySelectorAll('.dia').forEach(c => pintarDia(c, sala, emps, ini));
 
   let trazo = null;
   const aplicar = b => {
-    const k = llave(trazo.emp, b.dataset.d, b.dataset.h);
-    if (bloques.has(k) === trazo.poner) return;
-    trazo.poner ? bloques.add(k) : bloques.delete(k);
+    const k = llave(trazo.emp, b.dataset.d, b.dataset.h), donde = bloques.get(k);
+    if (donde && donde !== sala.id) { trazo.choque = donde; return; } // ya está en otra sala a esa hora
+    if (!!donde === trazo.poner) return;
+    trazo.poner ? bloques.set(k, sala.id) : bloques.delete(k);
     trazo.celdas.push({ dia: +b.dataset.d, hora: +b.dataset.h });
-    rellenarCelda(b, emps);
+    pintarDia(b.closest('.dia'), sala, emps, ini);
   };
-  const empezar = b => { trazo = { emp: pincel, poner: !bloques.has(llave(pincel, b.dataset.d, b.dataset.h)), celdas: [], ultima: [+b.dataset.d, +b.dataset.h] }; aplicar(b); };
+  const empezar = b => { trazo = { emp: pincel, poner: bloques.get(llave(pincel, b.dataset.d, b.dataset.h)) !== sala.id, celdas: [], ultima: [+b.dataset.d, +b.dataset.h] }; aplicar(b); };
   const terminar = () => {
     if (!trazo) return;
     const t = trazo; trazo = null;
     pintarTotales(n);
-    encolar({ p: clave, emp: t.emp, celdas: t.celdas, poner: t.poner });
+    if (t.celdas.length) encolar({ p: clave, emp: t.emp, sala: sala.id, celdas: t.celdas, poner: t.poner }, !!t.choque);
+    if (t.choque) aviso(`${empleados.find(e => e.id === t.emp).nombre} ya está en ${salas.find(s => s.id === t.choque).nombre} a esa hora.`, true);
   };
   // Mouse: arrastrar. Dedo y teclado: "click", para no bloquear el desplazamiento.
   let conMouse = false;
@@ -260,9 +313,9 @@ function armarGrilla(n, emps) {
 }
 // Los cambios se guardan de a uno y en orden.
 let cola = Promise.resolve(), pendientes = 0;
-function encolar(args) {
+function encolar(args, callado) {
   pendientes++;
-  cola = cola.then(() => rpc('hor_pintar', args)).then(() => { if (pendientes === 1) aviso('Guardado'); }, async e => {
+  cola = cola.then(() => rpc('hor_pintar', args)).then(() => { if (pendientes === 1 && !callado) aviso('Guardado'); }, async e => {
     aviso(explicar(e), true);
     try { await cargar(); } catch (_) {}
   }).finally(() => pendientes--);
@@ -280,22 +333,38 @@ function abrir(titulo, campos, guardar, borrar) {
     catch (e) { err.textContent = e.propio || explicar(e); }
     bs.forEach(b => b.disabled = false);
   };
-  f.onsubmit = e => { e.preventDefault(); correr(() => guardar(Object.fromEntries(new FormData(f)))); };
+  f.onsubmit = e => { e.preventDefault(); const d = new FormData(f); correr(() => guardar(Object.fromEntries(d), d)); };
   f.querySelector('[data-x]').onclick = () => $('dlg').close();
   if (borrar) f.querySelector('[data-del]').onclick = () => correr(borrar);
   $('dlg').showModal();
 }
 function editarEmpleado(e, n) {
-  const v = e || { nombre: '', horas_sem: '', sueldo_mes: '', color: COLORES[delNegocio(n.id).length % COLORES.length] };
+  const v = e || { nombre: '', horas_sem: '', sueldo_mes: '', salas: [salaVista], color: COLORES[delNegocio(n.id).length % COLORES.length] };
   abrir(e ? 'Editar empleado' : `Nuevo empleado en ${esc(n.nombre)}`, `
     <label class="f">Nombre<input name="nombre" value="${esc(v.nombre)}" required maxlength="60"></label>
     <div class="dos"><label class="f">Horas semanales<input name="horas_sem" type="number" min="0" max="168" step="0.25" value="${v.horas_sem}" required></label>
     <label class="f">Sueldo mensual ($)<input name="sueldo_mes" type="number" min="0" step="1" value="${v.sueldo_mes}" required></label></div>
+    <fieldset><legend>Salas donde trabaja</legend><div class="marcas">${salasDe(n.id).map(s => `<label><input type="checkbox" name="salas" value="${s.id}"${v.salas.includes(s.id) ? " checked" : ""}>${esc(s.nombre)}</label>`).join("")}</div></fieldset>
     <label class="f">Color<input name="color" type="color" value="${v.color}"></label>`,
-    async d => { await rpc('hor_empleado_guardar', { p: clave, d: { ...d, id: e?.id, negocio_id: n.id } }); await cargar(); },
+    async (d, fd) => {
+      const ss = fd.getAll('salas');
+      if (!ss.length) throw { propio: 'Marca al menos una sala.' };
+      const falta = e && salasDe(n.id).find(s => !ss.includes(s.id) && tieneHoras(e, s.id));
+      if (falta) throw { propio: `Primero quita sus horas marcadas en ${falta.nombre}.` };
+      await rpc('hor_empleado_guardar', { p: clave, d: { ...d, salas: ss, id: e?.id, negocio_id: n.id } }); await cargar();
+    },
     e && (async () => {
       if (!confirm(`¿Eliminar a ${e.nombre} y todo su horario? No se puede deshacer.`)) return false;
       await rpc('hor_empleado_borrar', { p: clave, i: e.id }); await cargar();
+    }));
+}
+function editarSala(s, n) {
+  abrir(s ? 'Editar sala' : `Nueva sala en ${esc(n.nombre)}`, `
+    <label class="f">Nombre<input name="nombre" value="${esc(s?.nombre || '')}" required maxlength="60"></label>`,
+    async d => { salaVista = await rpc('hor_sala_guardar', { p: clave, d: { ...d, id: s?.id, negocio_id: n.id } }); await cargar(); },
+    s && (async () => {
+      if (!confirm(`¿Eliminar la sala ${s.nombre}? No se puede deshacer.`)) return false;
+      await rpc('hor_sala_borrar', { p: clave, i: s.id }); await cargar();
     }));
 }
 function editarNegocio(n) {
