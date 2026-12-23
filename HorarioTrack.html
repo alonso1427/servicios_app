@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>HorarioTrack</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+  :root { --bg:#0f0f0f; --surface:#181818; --surface2:#222; --border:#2f2f2f; --accent:#e8ff47; --text:#f0f0f0; --muted:#9a9a9a; --danger:#ff6b6b; }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { background:var(--bg); color:var(--text); font-family:'DM Sans',sans-serif; min-height:100vh; }
+  button, input { font:inherit; color:inherit; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  header { background:var(--surface); border-bottom:2px solid var(--accent); padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  h1 { font-family:'Bebas Neue',sans-serif; font-weight:400; font-size:1.9rem; letter-spacing:3px; color:var(--accent); line-height:1; }
+  h2 { font-family:'Bebas Neue',sans-serif; font-weight:400; letter-spacing:1.5px; font-size:1.5rem; }
+  .acts { display:flex; gap:8px; flex-wrap:wrap; }
+  nav { display:flex; gap:4px; padding:6px 12px 0; overflow-x:auto; border-bottom:1px solid var(--border); background:var(--surface); }
+  nav button { background:none; border:none; color:var(--muted); font-weight:600; padding:10px 14px; cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap; }
+  nav button.on { color:var(--accent); border-bottom-color:var(--accent); }
+  main { max-width:1150px; margin:0 auto; padding:16px 12px 70px; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px; margin-bottom:14px; }
+  .cab { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin-bottom:14px; }
+  .kpi { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:12px 14px; }
+  .kpi b { display:block; font-family:'Bebas Neue',sans-serif; font-weight:400; font-size:2rem; color:var(--accent); letter-spacing:1px; line-height:1.1; }
+  .kpi span, .mute { color:var(--muted); font-size:.85rem; }
+  .btn { background:var(--accent); color:#111; border:1px solid var(--accent); border-radius:10px; padding:10px 16px; font-weight:600; font-size:.9rem; cursor:pointer; }
+  .btn.sec { background:var(--surface2); color:var(--text); border-color:var(--border); }
+  .btn.del { background:transparent; color:var(--danger); border-color:#5a2a2a; }
+  .btn.sm { padding:7px 11px; font-size:.82rem; }
+  .btn:disabled { opacity:.5; }
+  input { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:16px; width:100%; }
+  input[type=color] { padding:4px; height:44px; }
+  label.f { display:grid; gap:5px; font-size:.82rem; color:var(--muted); align-content:start; }
+  .pinceles { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 12px; }
+  .pincel { display:flex; align-items:center; gap:8px; background:var(--surface2); border:2px solid var(--border); border-radius:99px; padding:7px 14px 7px 9px; cursor:pointer; font-weight:600; font-size:.9rem; }
+  .pincel i { width:16px; height:16px; border-radius:50%; background:var(--c); }
+  .pincel[aria-pressed=true] { border-color:var(--c); background:color-mix(in srgb,var(--c) 22%,var(--surface2)); }
+  .scroll { overflow-x:auto; }
+  .grilla { width:100%; min-width:720px; border-collapse:separate; border-spacing:3px; table-layout:fixed; user-select:none; -webkit-user-select:none; }
+  .grilla th { color:var(--muted); font-weight:600; font-size:.82rem; padding:4px; text-align:center; }
+  .grilla th:first-child { width:54px; font-family:'DM Mono',monospace; font-weight:400; position:sticky; left:0; background:var(--surface); z-index:1; }
+  .grilla td { padding:0; height:32px; }
+  .celda { display:flex; gap:2px; width:100%; height:32px; background:var(--surface2); border:1px solid var(--border); border-radius:6px; padding:2px; cursor:pointer; overflow:hidden; }
+  .celda:hover { border-color:#777; }
+  .celda span { flex:1 1 0; min-width:0; border-radius:4px; background:var(--c); color:#111; font-size:.72rem; font-weight:600; display:flex; align-items:center; justify-content:center; overflow:hidden; white-space:nowrap; }
+  .tabla { width:100%; border-collapse:collapse; font-size:.92rem; }
+  .tabla th { text-align:left; color:var(--muted); font-weight:500; font-size:.78rem; padding:6px 8px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  .tabla td { padding:10px 8px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  .tabla .n { text-align:right; font-variant-numeric:tabular-nums; }
+  .tabla tfoot td { font-weight:600; color:var(--accent); border-bottom:none; }
+  .punto { display:inline-block; width:12px; height:12px; border-radius:50%; background:var(--c); margin-right:8px; vertical-align:-1px; }
+  .err { color:var(--danger); font-size:.88rem; min-height:1.2em; }
+  .gate { position:fixed; inset:0; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:20px; z-index:50; }
+  .gate[hidden] { display:none; }
+  .gate form { width:min(360px,100%); background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:22px; display:grid; gap:12px; }
+  dialog { margin:auto; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:16px; padding:20px; width:min(440px,calc(100% - 24px)); }
+  dialog::backdrop { background:rgba(0,0,0,.65); }
+  dialog form { display:grid; gap:12px; }
+  .dos { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:var(--accent); color:#111; font-weight:600; padding:10px 18px; border-radius:99px; z-index:60; max-width:92vw; }
+  .toast.mal { background:var(--danger); }
+  .toast[hidden] { display:none; }
+  .vacio { text-align:center; color:var(--muted); padding:22px 10px; }
+</style>
+</head>
+<body>
+<div class="gate" id="gate"><form id="gf">
+  <h1>HorarioTrack</h1>
+  <label class="f">Clave<input type="password" id="gp" autocomplete="current-password" required></label>
+  <button class="btn" id="gb">Entrar</button><p class="err" id="ge" role="alert"></p>
+</form></div>
+<header><h1>HorarioTrack</h1><div class="acts">
+  <button class="btn sec sm" id="bActualizar">Actualizar</button>
+  <button class="btn sec sm" id="bClave">Cambiar clave</button>
+  <button class="btn sec sm" id="bSalir">Salir</button>
+</div></header>
+<nav id="nav" aria-label="Negocio"></nav>
+<main id="main"></main>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+// Proyecto Supabase compartido "Servicios". La clave anon es pública por diseño:
+// los datos solo salen con la clave de HorarioTrack, que se verifica en la base.
+const SUPABASE_URL = 'https://wyyvgomzrfjcqbdpfbyu.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind5eXZnb216cmZqY3FiZHBmYnl1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQ1NzAzMzQsImV4cCI6MjEwMDE0NjMzNH0.spUP4vOXSpXnDR9QH9KrDX8sHNqvVf9LC1tsAjcUZOI';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+
+const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const COLORES = ['#22d3ee', '#4ade80', '#5b8def', '#f472d0', '#fbbf24', '#fb923c', '#a78bfa', '#f87171', '#2dd4bf', '#d9f99d'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const plata = n => '$' + Math.round(n).toLocaleString('es-CL');
+const num = n => Number(n).toLocaleString('es-CL', { maximumFractionDigits: 2 });
+const hh = h => String(h).padStart(2, '0') + ':00';
+
+let clave = '', negocios = [], empleados = [], bloques = new Set();
+let vista = 'todos', pincel = null;
+const llave = (e, d, h) => `${e}|${d}|${h}`;
+
+/* ---------- Conexión ---------- */
+async function rpc(fn, args = {}) {
+  const { data, error } = await sb.rpc(fn, args);
+  if (error) throw error;
+  return data;
+}
+function explicar(e) {
+  const m = e.message || '';
+  if (m.includes('CLAVE_INCORRECTA')) return 'La clave cambió. Sal y vuelve a entrar.';
+  if (m.includes('hor_negocios_nombre_key')) return 'Ya existe un negocio con ese nombre.';
+  if (m.includes('foreign key')) return 'No se pudo: el negocio todavía tiene empleados o el empleado ya no existe.';
+  if (m.includes('NO_EXISTE')) return 'Ese registro ya no existe. Presiona Actualizar.';
+  if (e.code === 'PGRST202') return 'Falta ejecutar el archivo SQL en Supabase.';
+  return 'No se pudo guardar. Revisa tu conexión e intenta de nuevo.';
+}
+let tToast;
+function aviso(t, mal) {
+  $('toast').textContent = t; $('toast').className = 'toast' + (mal ? ' mal' : ''); $('toast').hidden = false;
+  clearTimeout(tToast); tToast = setTimeout(() => $('toast').hidden = true, mal ? 5000 : 2000);
+}
+async function cargar() {
+  const d = await rpc('hor_leer', { p: clave });
+  negocios = d.negocios.map(n => ({ ...n, semanas_mes: +n.semanas_mes, descuento: +n.descuento }));
+  empleados = d.empleados.map(e => ({ ...e, horas_sem: +e.horas_sem, sueldo_mes: +e.sueldo_mes }));
+  bloques = new Set(d.bloques.map(b => llave(b.empleado_id, b.dia, b.hora)));
+  if (vista !== 'todos' && !negocios.some(n => n.id === vista)) vista = 'todos';
+  pintarTodo();
+}
+
+/* ---------- Cálculos ---------- */
+const delNegocio = id => empleados.filter(e => e.negocio_id === id);
+function calcular(e) {
+  const n = negocios.find(x => x.id === e.negocio_id);
+  let horario = 0;
+  for (const k of bloques) if (k.startsWith(e.id + '|')) horario++;
+  const horas = e.horas_sem, sueldo = e.sueldo_mes;
+  return { horario, horas, sueldo, liquido: sueldo * (1 - n.descuento / 100), valorHora: horas ? sueldo / (horas * n.semanas_mes) : null };
+}
+function sumar(lista) {
+  return lista.map(calcular).reduce((a, c) => ({ horario: a.horario + c.horario, horas: a.horas + c.horas, sueldo: a.sueldo + c.sueldo, liquido: a.liquido + c.liquido }),
+    { horario: 0, horas: 0, sueldo: 0, liquido: 0 });
+}
+
+/* ---------- Pantalla ---------- */
+function pintarTodo() {
+  $('nav').innerHTML = `<button data-v="todos">Todos</button>` + negocios.map(n => `<button data-v="${n.id}">${esc(n.nombre)}</button>`).join('') + `<button data-nuevo>+ Negocio</button>`;
+  $('nav').querySelectorAll('[data-v]').forEach(b => {
+    if (b.dataset.v === vista) { b.classList.add('on'); b.setAttribute('aria-current', 'page'); }
+    b.onclick = () => { vista = b.dataset.v; pincel = null; sessionStorage.setItem('hor-v', vista); pintarTodo(); };
+  });
+  $('nav').querySelector('[data-nuevo]').onclick = () => editarNegocio(null);
+  vista === 'todos' ? pintarResumen() : pintarNegocio(negocios.find(n => n.id === vista));
+}
+const kpis = t => `<div class="kpis">
+  <div class="kpi"><b>${num(t.horas)}</b><span>horas por semana</span></div>
+  <div class="kpi"><b>${plata(t.sueldo)}</b><span>sueldos al mes</span></div>
+  <div class="kpi"><b>${plata(t.liquido)}</b><span>líquido al mes</span></div></div>`;
+
+function pintarResumen() {
+  $('main').innerHTML = `<div id="kpis">${kpis(sumar(empleados))}</div>
+  <section class="card"><div class="cab"><h2>Por negocio</h2></div><div class="scroll"><table class="tabla">
+    <thead><tr><th>Negocio</th><th class="n">Empleados</th><th class="n">Horas/sem</th><th class="n">Sueldos</th><th class="n">Líquido</th></tr></thead>
+    <tbody>${negocios.map(n => { const l = delNegocio(n.id), t = sumar(l); return `<tr><td>${esc(n.nombre)}</td><td class="n">${l.length}</td><td class="n">${num(t.horas)}</td><td class="n">${plata(t.sueldo)}</td><td class="n">${plata(t.liquido)}</td></tr>`; }).join('')}</tbody>
+  </table></div></section>`;
+}
+
+function pintarNegocio(n) {
+  const emps = delNegocio(n.id);
+  if (!emps.some(e => e.id === pincel)) pincel = emps[0]?.id ?? null;
+  $('main').innerHTML = `<div id="kpis"></div>
+  <section class="card"><div class="cab"><h2>Horario semanal</h2><button class="btn sec sm" id="bNegocio">Ajustes del negocio</button></div>
+    ${emps.length ? `<p class="mute">Elige un empleado y marca sus horas. Con el mouse puedes arrastrar; si vuelves a tocar una hora, se quita.</p>
+    <div class="pinceles">${emps.map(e => `<button class="pincel" data-p="${e.id}" style="--c:${e.color}"><i></i>${esc(e.nombre)}</button>`).join('')}</div>
+    <div class="scroll"><table class="grilla" id="grilla"></table></div>` : `<p class="vacio">Agrega el primer empleado para armar el horario.</p>`}
+  </section>
+  <section class="card"><div class="cab"><h2>Empleados y sueldos</h2><button class="btn sm" id="bEmpleado">+ Empleado</button></div>
+    <div class="scroll" id="sueldos"></div></section>`;
+  $('bNegocio').onclick = () => editarNegocio(n);
+  $('bEmpleado').onclick = () => editarEmpleado(null, n);
+  const marcar = () => document.querySelectorAll('.pincel').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === pincel));
+  document.querySelectorAll('.pincel').forEach(b => b.onclick = () => { pincel = b.dataset.p; marcar(); });
+  marcar();
+  if (emps.length) armarGrilla(n, emps);
+  pintarTotales(n);
+}
+
+const diferencia = c => c.horario === c.horas ? 'Completo' : c.horario < c.horas ? `Faltan ${num(c.horas - c.horario)}` : `Sobran ${num(c.horario - c.horas)}`;
+function pintarTotales(n) {
+  const emps = delNegocio(n.id), t = sumar(emps);
+  $('kpis').innerHTML = kpis(t);
+  $('sueldos').innerHTML = emps.length ? `<table class="tabla">
+    <thead><tr><th>Nombre</th><th class="n">Horas/sem</th><th class="n">Marcadas</th><th class="n">Diferencia</th><th class="n">Sueldo mensual</th><th class="n">Líquido</th><th class="n">Valor hora</th><th></th></tr></thead>
+    <tbody>${emps.map(e => { const c = calcular(e); return `<tr><td><i class="punto" style="--c:${e.color}"></i>${esc(e.nombre)}</td><td class="n">${num(c.horas)}</td><td class="n">${num(c.horario)}</td><td class="n">${diferencia(c)}</td><td class="n">${plata(c.sueldo)}</td><td class="n">${plata(c.liquido)}</td><td class="n">${c.valorHora === null ? "–" : plata(c.valorHora)}</td><td class="n"><button class="btn sec sm" data-e="${e.id}" aria-label="Editar a ${esc(e.nombre)}">Editar</button></td></tr>`; }).join('')}</tbody>
+    <tfoot><tr><td>Total</td><td class="n">${num(t.horas)}</td><td class="n">${num(t.horario)}</td><td></td><td class="n">${plata(t.sueldo)}</td><td class="n">${plata(t.liquido)}</td><td></td><td></td></tr></tfoot></table>
+    <p class="mute" style="margin-top:10px">Líquido = sueldo menos ${num(n.descuento)}%. Valor hora = sueldo ÷ (horas por semana × ${num(n.semanas_mes)} semanas). Marcar el horario no cambia el sueldo.</p>` : `<p class="vacio">Sin empleados todavía.</p>`;
+  $('sueldos').querySelectorAll('[data-e]').forEach(b => b.onclick = () => editarEmpleado(empleados.find(e => e.id === b.dataset.e), n));
+}
+
+/* ---------- Grilla ---------- */
+function rellenarCelda(b, emps) {
+  const d = +b.dataset.d, h = +b.dataset.h, aqui = emps.filter(e => bloques.has(llave(e.id, d, h)));
+  b.innerHTML = aqui.map(e => `<span style="--c:${e.color}">${esc(aqui.length > 2 ? e.nombre.slice(0, 1) : e.nombre)}</span>`).join('');
+  b.setAttribute('aria-label', `${DIAS[d - 1]} ${hh(h)}: ${aqui.map(e => e.nombre).join(', ') || 'nadie'}`);
+}
+function armarGrilla(n, emps) {
+  // Si hay horas marcadas fuera del rango del negocio, se muestran igual.
+  const ids = new Set(emps.map(e => e.id));
+  const usadas = [...bloques].map(k => k.split('|')).filter(k => ids.has(k[0])).map(k => +k[2]);
+  const ini = Math.min(n.hora_ini, ...usadas), fin = Math.max(n.hora_fin, ...usadas);
+  let html = `<thead><tr><th></th>${DIAS.map(d => `<th scope="col">${d}</th>`).join('')}</tr></thead><tbody>`;
+  for (let h = ini; h <= fin; h++) html += `<tr><th scope="row">${hh(h)}</th>${DIAS.map((_, i) => `<td><button class="celda" data-d="${i + 1}" data-h="${h}"></button></td>`).join('')}</tr>`;
+  const g = $('grilla'); g.innerHTML = html + '</tbody>';
+  g.querySelectorAll('.celda').forEach(b => rellenarCelda(b, emps));
+
+  let trazo = null;
+  const aplicar = b => {
+    const k = llave(trazo.emp, b.dataset.d, b.dataset.h);
+    if (bloques.has(k) === trazo.poner) return;
+    trazo.poner ? bloques.add(k) : bloques.delete(k);
+    trazo.celdas.push({ dia: +b.dataset.d, hora: +b.dataset.h });
+    rellenarCelda(b, emps);
+  };
+  const empezar = b => { trazo = { emp: pincel, poner: !bloques.has(llave(pincel, b.dataset.d, b.dataset.h)), celdas: [], ultima: [+b.dataset.d, +b.dataset.h] }; aplicar(b); };
+  const terminar = () => {
+    if (!trazo) return;
+    const t = trazo; trazo = null;
+    pintarTotales(n);
+    encolar({ p: clave, emp: t.emp, celdas: t.celdas, poner: t.poner });
+  };
+  // Mouse: arrastrar. Dedo y teclado: "click", para no bloquear el desplazamiento.
+  let conMouse = false;
+  g.onpointerdown = e => {
+    conMouse = e.pointerType === 'mouse';
+    const b = e.target.closest('.celda');
+    if (!b || e.pointerType !== 'mouse' || e.button) return;
+    empezar(b);
+    addEventListener('pointerup', terminar, { once: true });
+  };
+  // Un mouse rápido se salta celdas: se completa el tramo recto desde la anterior.
+  g.onpointerover = e => {
+    const b = e.target.closest('.celda');
+    if (!b || !trazo || e.pointerType !== 'mouse') return;
+    const d = +b.dataset.d, h = +b.dataset.h, [d0, h0] = trazo.ultima;
+    if (d === d0 || h === h0) g.querySelectorAll('.celda').forEach(c => {
+      const x = +c.dataset.d, y = +c.dataset.h;
+      if (x >= Math.min(d, d0) && x <= Math.max(d, d0) && y >= Math.min(h, h0) && y <= Math.max(h, h0)) aplicar(c);
+    });
+    else aplicar(b);
+    trazo.ultima = [d, h];
+  };
+  g.onclick = e => {
+    const b = e.target.closest('.celda');
+    if (!b || (conMouse && e.detail)) return;
+    empezar(b); terminar();
+  };
+}
+// Los cambios se guardan de a uno y en orden.
+let cola = Promise.resolve(), pendientes = 0;
+function encolar(args) {
+  pendientes++;
+  cola = cola.then(() => rpc('hor_pintar', args)).then(() => { if (pendientes === 1) aviso('Guardado'); }, async e => {
+    aviso(explicar(e), true);
+    try { await cargar(); } catch (_) {}
+  }).finally(() => pendientes--);
+}
+addEventListener('beforeunload', e => { if (pendientes) e.preventDefault(); });
+
+/* ---------- Formularios ---------- */
+function abrir(titulo, campos, guardar, borrar) {
+  $('dlg').innerHTML = `<form><h2>${titulo}</h2>${campos}<p class="err" role="alert"></p>
+    <div class="acts"><button class="btn">Guardar</button><button type="button" class="btn sec" data-x>Cancelar</button>${borrar ? `<button type="button" class="btn del" data-del>Eliminar</button>` : ''}</div></form>`;
+  const f = $('dlg').querySelector('form'), err = f.querySelector('.err');
+  const correr = async fn => {
+    err.textContent = ''; const bs = f.querySelectorAll('button'); bs.forEach(b => b.disabled = true);
+    try { await cola; if (await fn() !== false) { $('dlg').close(); aviso('Guardado'); } }
+    catch (e) { err.textContent = e.propio || explicar(e); }
+    bs.forEach(b => b.disabled = false);
+  };
+  f.onsubmit = e => { e.preventDefault(); correr(() => guardar(Object.fromEntries(new FormData(f)))); };
+  f.querySelector('[data-x]').onclick = () => $('dlg').close();
+  if (borrar) f.querySelector('[data-del]').onclick = () => correr(borrar);
+  $('dlg').showModal();
+}
+function editarEmpleado(e, n) {
+  const v = e || { nombre: '', horas_sem: '', sueldo_mes: '', color: COLORES[delNegocio(n.id).length % COLORES.length] };
+  abrir(e ? 'Editar empleado' : `Nuevo empleado en ${esc(n.nombre)}`, `
+    <label class="f">Nombre<input name="nombre" value="${esc(v.nombre)}" required maxlength="60"></label>
+    <div class="dos"><label class="f">Horas semanales<input name="horas_sem" type="number" min="0" max="168" step="0.25" value="${v.horas_sem}" required></label>
+    <label class="f">Sueldo mensual ($)<input name="sueldo_mes" type="number" min="0" step="1" value="${v.sueldo_mes}" required></label></div>
+    <label class="f">Color<input name="color" type="color" value="${v.color}"></label>`,
+    async d => { await rpc('hor_empleado_guardar', { p: clave, d: { ...d, id: e?.id, negocio_id: n.id } }); await cargar(); },
+    e && (async () => {
+      if (!confirm(`¿Eliminar a ${e.nombre} y todo su horario? No se puede deshacer.`)) return false;
+      await rpc('hor_empleado_borrar', { p: clave, i: e.id }); await cargar();
+    }));
+}
+function editarNegocio(n) {
+  const v = n || { nombre: '', hora_ini: 9, hora_fin: 21, semanas_mes: 4, descuento: 17 };
+  abrir(n ? 'Ajustes del negocio' : 'Nuevo negocio', `
+    <label class="f">Nombre<input name="nombre" value="${esc(v.nombre)}" required maxlength="60"></label>
+    <div class="dos"><label class="f">Primera hora<input name="hora_ini" type="number" min="0" max="23" value="${v.hora_ini}" required></label>
+    <label class="f">Última hora<input name="hora_fin" type="number" min="0" max="23" value="${v.hora_fin}" required></label>
+    <label class="f">Semanas por mes<input name="semanas_mes" type="number" min="1" max="5" step="0.01" value="${v.semanas_mes}" required></label>
+    <label class="f">Descuento para líquido (%)<input name="descuento" type="number" min="0" max="99" step="0.01" value="${v.descuento}" required></label></div>`,
+    async d => {
+      if (+d.hora_fin < +d.hora_ini) throw { propio: 'La última hora debe ser posterior a la primera.' };
+      vista = await rpc('hor_negocio_guardar', { p: clave, d: { ...d, id: n?.id } }); await cargar();
+    },
+    n && (async () => {
+      if (delNegocio(n.id).length) throw { propio: 'Primero elimina a los empleados de este negocio.' };
+      if (!confirm(`¿Eliminar el negocio ${n.nombre}? No se puede deshacer.`)) return false;
+      await rpc('hor_negocio_borrar', { p: clave, i: n.id }); await cargar();
+    }));
+}
+$('bClave').onclick = () => abrir('Cambiar clave', `
+  <label class="f">Clave actual<input name="a" type="password" autocomplete="current-password" required></label>
+  <label class="f">Clave nueva (mínimo 8 caracteres)<input name="b" type="password" autocomplete="new-password" minlength="8" required></label>`,
+  async d => {
+    try { await rpc('hor_cambiar_clave', { actual: d.a, nueva: d.b }); }
+    catch (e) { throw (e.message || '').includes('CLAVE_INCORRECTA') ? { propio: 'La clave actual no es correcta.' } : e; }
+    clave = d.b; sessionStorage.setItem('hor-k', clave);
+  });
+
+/* ---------- Entrada ---------- */
+async function entrar(k) {
+  if (!await rpc('hor_clave_ok', { p: k })) return false;
+  clave = k; await cargar();
+  sessionStorage.setItem('hor-k', k); $('gate').hidden = true;
+  return true;
+}
+$('gf').onsubmit = async e => {
+  e.preventDefault(); $('ge').textContent = ''; $('gb').disabled = true;
+  try { if (!await entrar($('gp').value)) $('ge').textContent = 'Clave incorrecta.'; else $('gp').value = ''; }
+  catch (err) { $('ge').textContent = err.code === 'PGRST202' ? explicar(err) : 'No se pudo conectar. Revisa tu internet.'; }
+  $('gb').disabled = false;
+};
+$('bSalir').onclick = async () => { await cola; sessionStorage.removeItem('hor-k'); location.reload(); };
+$('bActualizar').onclick = async () => { try { await cola; await cargar(); aviso('Actualizado'); } catch (e) { aviso(explicar(e), true); } };
+(async () => {
+  vista = sessionStorage.getItem('hor-v') || 'todos';
+  const k = sessionStorage.getItem('hor-k');
+  if (k) try { await entrar(k); } catch (_) {}
+})();
+</script>
+</body>
+</html>
