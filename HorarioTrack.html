@@ -35,6 +35,7 @@
   input { background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:16px; width:100%; }
   input[type=color] { padding:4px; height:44px; }
   label.f { display:grid; gap:5px; font-size:.82rem; color:var(--muted); align-content:start; }
+  .pinceles[hidden] { display:none !important; }
   .pinceles { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 12px; }
   .pincel { display:flex; align-items:center; gap:8px; background:var(--surface2); border:2px solid var(--border); border-radius:99px; padding:7px 14px 7px 9px; cursor:pointer; font-weight:600; font-size:.9rem; }
   .pincel i { width:16px; height:16px; border-radius:50%; background:var(--c); }
@@ -53,6 +54,12 @@
   .capa { position:absolute; inset:28px 0 0; pointer-events:none; z-index:1; }
   .bloque { position:absolute; border-radius:7px; background:var(--c); color:#111; font-size:.74rem; font-weight:600; line-height:1.25; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; overflow:hidden; padding:0 2px; }
   .bloque small { font-weight:500; font-size:.68rem; white-space:nowrap; }
+  .modo { display:inline-flex; gap:4px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:3px; margin-bottom:10px; }
+  .modo button { background:none; border:none; border-radius:8px; padding:7px 12px; font-weight:600; font-size:.85rem; color:var(--muted); cursor:pointer; }
+  .modo button[aria-pressed=true] { background:var(--border); color:var(--text); }
+  .ordenando .bloque { pointer-events:auto; cursor:grab; touch-action:none; }
+  .ordenando .bloque.mueve { cursor:grabbing; z-index:2; opacity:.88; box-shadow:0 6px 18px rgba(0,0,0,.6); }
+  .ordenando .celda { cursor:default; }
   .marcas { display:flex; flex-wrap:wrap; gap:8px 16px; }
   .marcas label { display:flex; align-items:center; gap:7px; color:var(--text); font-size:.92rem; }
   .marcas input { width:18px; height:18px; accent-color:var(--accent); }
@@ -109,7 +116,8 @@ const num = n => Number(n).toLocaleString('es-CL', { maximumFractionDigits: 2 })
 const hh = h => String(h).padStart(2, '0') + ':00';
 
 let clave = '', negocios = [], salas = [], empleados = [], bloques = new Map(); // bloque → sala
-let vista = 'todos', salaVista = null, pincel = null;
+let vista = 'todos', salaVista = null, pincel = null, ordenando = false;
+let columnas = new Map(); // sala|día → { bloque: columna }
 const llave = (e, d, h) => `${e}|${d}|${h}`;
 
 /* ---------- Conexión ---------- */
@@ -140,6 +148,7 @@ async function cargar() {
   negocios = d.negocios.map(n => ({ ...n, semanas_mes: +n.semanas_mes, descuento: +n.descuento }));
   empleados = d.empleados.map(e => ({ ...e, horas_sem: +e.horas_sem, sueldo_mes: +e.sueldo_mes }));
   salas = d.salas;
+  columnas = new Map((d.columnas || []).map(c => [c.sala_id + '|' + c.dia, c.columnas]));
   bloques = new Map(d.bloques.map(b => [llave(b.empleado_id, b.dia, b.hora), b.sala_id]));
   if (vista !== 'todos' && !negocios.some(n => n.id === vista)) vista = 'todos';
   pintarTodo();
@@ -193,7 +202,8 @@ function pintarNegocio(n) {
   $('main').innerHTML = `<div id="kpis"></div>
   <section class="card"><div class="cab"><h2>Horario semanal</h2><div class="acts"><button class="btn sec sm" id="bSala">Editar sala</button><button class="btn sec sm" id="bNegocio">Ajustes del negocio</button></div></div>
     <div class="salas" role="group" aria-label="Sala">${lista.map(s => `<button data-s="${s.id}"${s === sala ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}>${esc(s.nombre)}</button>`).join('')}<button id="bNuevaSala">+ Sala</button></div>
-    ${emps.length ? `<p class="mute">Elige un empleado y marca sus horas. Con el mouse puedes arrastrar; si vuelves a tocar una hora, se quita.</p>
+    ${emps.length ? `<div class="modo" role="group" aria-label="Modo"><button data-m="">Marcar horas</button><button data-m="1">Ordenar bloques</button></div>
+    <p class="mute" id="ayuda"></p>
     <div class="pinceles">${emps.map(e => `<button class="pincel" data-p="${e.id}" style="--c:${e.color}"><i></i>${esc(e.nombre)}</button>`).join('')}</div>
     <div class="scroll"><div class="grilla" id="grilla"></div></div>` : `<p class="vacio">Nadie trabaja en ${esc(sala.nombre)} todavía. Agrega un empleado, o edita uno de la lista y marca esta sala.</p>`}
   </section>
@@ -207,7 +217,20 @@ function pintarNegocio(n) {
   const marcar = () => document.querySelectorAll('.pincel').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === pincel));
   document.querySelectorAll('.pincel').forEach(b => b.onclick = () => { pincel = b.dataset.p; marcar(); });
   marcar();
-  if (emps.length) armarGrilla(n, sala, emps);
+  if (emps.length) {
+    armarGrilla(n, sala, emps);
+    const ponerModo = () => {
+      document.querySelectorAll('[data-m]').forEach(b => b.setAttribute('aria-pressed', !!b.dataset.m === ordenando));
+      document.querySelector('.pinceles').hidden = ordenando;
+      $('grilla').classList.toggle('ordenando', ordenando);
+      $('grilla').querySelectorAll('.celda').forEach(b => b.disabled = ordenando);
+      $('grilla').querySelectorAll('.bloque').forEach(b => b.tabIndex = ordenando ? 0 : -1);
+      $('ayuda').textContent = ordenando ? 'Arrastra un bloque hacia la izquierda o la derecha para cambiarlo de lugar dentro del día. Sus horas no cambian.'
+        : 'Elige un empleado y marca sus horas. Con el mouse puedes arrastrar; si vuelves a tocar una hora, se quita.';
+    };
+    document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { ordenando = !!b.dataset.m; ponerModo(); });
+    ponerModo();
+  }
   pintarTotales(n);
 }
 const diferencia = c => c.horario === c.horas ? 'Completo' : c.horario < c.horas ? `Faltan ${num(c.horas - c.horario)}` : `Sobran ${num(c.horario - c.horas)}`;
@@ -228,29 +251,49 @@ const ALTO = 35; // celda (32) + separación (3)
 function tramosDelDia(d, sala, emps) {
   const tramos = [];
   for (const e of emps) {
-    let t = null;
+    let t = null, i = 0;
     for (let h = 0; h < 24; h++) {
       if (bloques.get(llave(e.id, d, h)) !== sala.id) { t = null; continue; }
-      if (t) t.fin = h + 1; else tramos.push(t = { e, ini: h, fin: h + 1 });
+      if (t) t.fin = h + 1; else tramos.push(t = { e, clave: e.id + (i++ ? ':' + i : ''), ini: h, fin: h + 1 });
     }
   }
   tramos.sort((a, b) => a.ini - b.ini);
+  const guardadas = columnas.get(sala.id + '|' + d) || {};
   let grupo = [], hasta = 0;
-  const cerrar = () => { const n = Math.max(0, ...grupo.map(t => t.col + 1)); grupo.forEach(t => t.cols = n); grupo = []; };
+  // Primero los que el usuario ordenó, en su columna; el resto en la primera libre.
+  const cerrar = () => {
+    const puestos = [], fijo = t => Number.isInteger(guardadas[t.clave]);
+    for (const t of [...grupo.filter(fijo), ...grupo.filter(t => !fijo(t))]) {
+      const libre = c => !puestos.some(o => o.col === c && seCruzan(o, t));
+      t.col = fijo(t) && libre(guardadas[t.clave]) ? guardadas[t.clave] : 0;
+      while (!libre(t.col)) t.col++;
+      puestos.push(t);
+    }
+    const usadas = [...new Set(grupo.map(t => t.col))].sort((a, b) => a - b);
+    for (const t of grupo) { t.col = usadas.indexOf(t.col); t.cols = usadas.length; t.grupo = grupo; }
+  };
   for (const t of tramos) {
-    if (t.ini >= hasta) cerrar();
-    t.col = 0;
-    while (grupo.some(o => o.col === t.col && o.fin > t.ini)) t.col++;
+    if (t.ini >= hasta) { cerrar(); grupo = []; }
     grupo.push(t); hasta = Math.max(hasta, t.fin);
   }
   cerrar();
   return tramos;
 }
+const seCruzan = (a, b) => a.ini < b.fin && b.ini < a.fin;
+// Lleva un bloque a otra columna. Si está ocupada, intercambia lugares.
+function cambiarColumna(t, destino) {
+  const origen = t.col, choca = t.grupo.filter(o => o !== t && o.col === destino && seCruzan(o, t));
+  const caben = choca.every(c => !t.grupo.some(o => o !== t && o.col === origen && seCruzan(o, c)));
+  if (caben) choca.forEach(o => o.col = origen);
+  else t.grupo.forEach(o => { if (o.col === destino) o.col = origen; else if (o.col === origen) o.col = destino; });
+  t.col = destino;
+}
 function pintarDia(col, sala, emps, ini) {
   const d = +col.dataset.dia;
-  col.querySelector('.capa').innerHTML = tramosDelDia(d, sala, emps).map(t => {
+  col.tramos = tramosDelDia(d, sala, emps);
+  col.querySelector('.capa').innerHTML = col.tramos.map((t, i) => {
     const horas = t.fin - t.ini;
-    return `<div class="bloque" style="--c:${t.e.color};top:${(t.ini - ini) * ALTO}px;height:${horas * ALTO - 3}px;left:calc(${100 * t.col / t.cols}% + 1px);width:calc(${100 / t.cols}% - 2px)"><span>${esc(t.e.nombre)}</span>${horas > 1 ? `<small>${t.ini}–${t.fin} h</small>` : ''}</div>`;
+    return `<div class="bloque" data-i="${i}" tabindex="${ordenando ? 0 : -1}" style="--c:${t.e.color};top:${(t.ini - ini) * ALTO}px;height:${horas * ALTO - 3}px;left:calc(${100 * t.col / t.cols}% + 1px);width:calc(${100 / t.cols}% - 2px)"><span>${esc(t.e.nombre)}</span>${horas > 1 ? `<small>${t.ini}–${t.fin} h</small>` : ''}</div>`;
   }).join('');
   col.querySelectorAll('.celda').forEach(b => {
     const aqui = emps.filter(e => bloques.get(llave(e.id, d, +b.dataset.h)) === sala.id);
@@ -266,6 +309,33 @@ function armarGrilla(n, sala, emps) {
   g.innerHTML = `<div class="horas">${horas.map(h => `<span>${hh(h)}</span>`).join('')}</div>` + DIAS.map((nombre, i) =>
     `<div class="dia" data-dia="${i + 1}"><h3>${nombre}</h3>${horas.map(h => `<button class="celda" data-d="${i + 1}" data-h="${h}"></button>`).join('')}<div class="capa"></div></div>`).join('');
   g.querySelectorAll('.dia').forEach(c => pintarDia(c, sala, emps, ini));
+
+  const mover = (dia, t, destino) => {
+    destino = Math.max(0, Math.min(t.cols - 1, destino));
+    if (destino !== t.col) {
+      cambiarColumna(t, destino);
+      const d = +dia.dataset.dia, cols = Object.fromEntries(dia.tramos.map(x => [x.clave, x.col]));
+      columnas.set(sala.id + '|' + d, cols);
+      encolar({ p: clave, sala: sala.id, d, cols }, false, 'hor_ordenar');
+    }
+    pintarDia(dia, sala, emps, ini);
+    return dia.tramos.findIndex(x => x.clave === t.clave);
+  };
+  const arrastrar = (b, e) => {
+    const dia = b.closest('.dia'), t = dia.tramos[+b.dataset.i], x0 = e.clientX, r = b.getBoundingClientRect(), caja = dia.getBoundingClientRect();
+    b.setPointerCapture(e.pointerId); b.classList.add('mueve');
+    const dx = ev => Math.max(caja.left - r.left, Math.min(caja.right - r.right, ev.clientX - x0));
+    b.onpointermove = ev => { b.style.transform = `translateX(${dx(ev)}px)`; };
+    b.onpointercancel = () => pintarDia(dia, sala, emps, ini);
+    b.onpointerup = ev => mover(dia, t, Math.round((r.left + dx(ev) - caja.left) / (caja.width / t.cols)));
+  };
+  g.onkeydown = e => {
+    const b = e.target.closest('.bloque'), paso = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!b || !paso || !ordenando) return;
+    e.preventDefault();
+    const dia = b.closest('.dia'), t = dia.tramos[+b.dataset.i], i = mover(dia, t, t.col + paso);
+    dia.querySelector(`.bloque[data-i="${i}"]`).focus();
+  };
 
   let trazo = null;
   const aplicar = b => {
@@ -287,6 +357,7 @@ function armarGrilla(n, sala, emps) {
   // Mouse: arrastrar. Dedo y teclado: "click", para no bloquear el desplazamiento.
   let conMouse = false;
   g.onpointerdown = e => {
+    if (ordenando) { const b = e.target.closest('.bloque'); if (b && !e.button) arrastrar(b, e); return; }
     conMouse = e.pointerType === 'mouse';
     const b = e.target.closest('.celda');
     if (!b || e.pointerType !== 'mouse' || e.button) return;
@@ -313,9 +384,9 @@ function armarGrilla(n, sala, emps) {
 }
 // Los cambios se guardan de a uno y en orden.
 let cola = Promise.resolve(), pendientes = 0;
-function encolar(args, callado) {
+function encolar(args, callado, fn = 'hor_pintar') {
   pendientes++;
-  cola = cola.then(() => rpc('hor_pintar', args)).then(() => { if (pendientes === 1 && !callado) aviso('Guardado'); }, async e => {
+  cola = cola.then(() => rpc(fn, args)).then(() => { if (pendientes === 1 && !callado) aviso('Guardado'); }, async e => {
     aviso(explicar(e), true);
     try { await cargar(); } catch (_) {}
   }).finally(() => pendientes--);
